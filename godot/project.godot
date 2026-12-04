@@ -59,3 +59,7 @@ giro_das_estrelas={
 "type": "float",
 "value": 0.0
 }
+agitacao={
+"type": "float",
+"value": 1.0
+}

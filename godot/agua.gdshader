@@ -20,6 +20,7 @@ uniform float rumo_mar = 0.0;
 uniform float rastro : hint_range(0.0, 1.0) = 0.0;
 
 global uniform vec4 luz_do_dia;
+global uniform float agitacao;
 global uniform float noite;
 global uniform vec3 direcao_da_luz;
 global uniform vec3 direcao_da_lua;
@@ -79,7 +80,7 @@ vec3 corpo_das_ondas(vec2 p, float t) {
 	vec3 lateral = onda(p, vec2(-0.83, 0.34), 0.135, cruzada * 6.5 - 1.94 * t);
 	vec3 curta = onda(p, vec2(1.18, 0.25), 0.078, corrente * -5.7 + cruzada * 3.2 + 2.83 * t);
 	vec3 miuda = onda(p, vec2(-0.41, -1.46), 0.050, cruzada * 6.4 - 3.19 * t);
-	return (longa + lateral + curta + miuda) * grupo * intensidade_ondas;
+	return (longa + lateral + curta + miuda) * grupo * intensidade_ondas * agitacao;
 }
 
 void vertex() {
@@ -139,7 +140,7 @@ void fragment() {
 
 	// Cristas brancas espalhadas, alongadas no sentido das ondas.
 	vec2 risco_uv = vec2(mundo.x * 0.30 + mundo.y * 0.17, mundo.y * 1.6 - mundo.x * 0.35);
-	float crista = smoothstep(0.35, 0.95, altura_onda) * smoothstep(0.62, 0.86, ruido(risco_uv + vec2(t * 0.35, 0.0)));
+	float crista = smoothstep(mix(0.9, 0.2, clamp(agitacao - 0.6, 0.0, 1.0)), 0.95, altura_onda) * smoothstep(0.62, 0.86, ruido(risco_uv + vec2(t * 0.35, 0.0)));
 	float carneirinhos = smoothstep(0.86, 0.96, ruido(risco_uv * 0.55 + vec2(-t * 0.2, 9.0))) * smoothstep(0.1, 0.6, longe);
 	agua = mix(agua, espuma.rgb, clamp(crista * 0.85 + carneirinhos * 0.7, 0.0, 1.0) * cristas_brancas);
 

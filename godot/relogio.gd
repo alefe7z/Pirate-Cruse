@@ -16,6 +16,12 @@ extends Node
 var giro := 0.0
 ## Estado do navio guardado ao desembarcar numa ilha (posição, rumo).
 var navio := {}
+## Maré: nível da água em metros (duas preamares por dia).
+var mare := 0.0
+@export var amplitude_da_mare := 0.9
+## Estado do mar: 0.55 (calmaria) até 1.7 (mar agitado), muda devagar ao acaso.
+var agitacao := 1.0
+var _ruido_do_mar := FastNoiseLite.new()
 
 const AZIMUTE := deg_to_rad(-42.0)
 const INCLINACAO := 0.42
@@ -30,13 +36,15 @@ var _painel: CanvasLayer
 
 
 func _ready() -> void:
+	_ruido_do_mar.seed = randi()
+	_ruido_do_mar.frequency = 0.35
 	_painel = CanvasLayer.new()
 	_painel.layer = 5
 	add_child(_painel)
 	_relogio = Label.new()
 	_relogio.anchor_left = 1.0
 	_relogio.anchor_right = 1.0
-	_relogio.offset_left = -150.0
+	_relogio.offset_left = -420.0
 	_relogio.offset_right = -22.0
 	_relogio.offset_top = 18.0
 	_relogio.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -54,6 +62,15 @@ func _process(delta: float) -> void:
 		_preparar(cena)
 	var ritmo := aceleracao if Input.is_action_pressed("acelerar_tempo") else 1.0
 	hora = fposmod(hora + delta * ritmo * 24.0 / (minutos_por_dia * 60.0), 24.0)
+	mare = sin((hora - 3.0) / 12.42 * TAU) * amplitude_da_mare
+	# Um dia de jogo percorre alguns "climas" do mar.
+	var dias := Time.get_ticks_msec() / 1000.0 / (minutos_por_dia * 60.0) + hora / 24.0
+	agitacao = clampf(1.05 + _ruido_do_mar.get_noise_1d(dias * 6.0) * 1.1, 0.55, 1.7)
+	RenderingServer.global_shader_parameter_set("agitacao", agitacao)
+	if _cena:
+		var mar := _cena.get_node_or_null("Mar") as Node3D
+		if mar and _cena.name != "NavioInterativo":
+			mar.position.y = mare
 	_aplicar()
 
 
@@ -134,5 +151,7 @@ func _aplicar() -> void:
 
 	var minuto := int(hora * 60.0) % 60
 	var icone := "☾" if noite > 0.5 else "☀"
-	_relogio.text = "%s  %02d:%02d" % [icone, int(hora), minuto]
+	var estado := "calmaria" if agitacao < 0.8 else ("mar agitado" if agitacao > 1.35 else "mar normal")
+	var sentido := "enchente" if cos((hora - 3.0) / 12.42 * TAU) > 0.0 else "vazante"
+	_relogio.text = "%s  %02d:%02d\nmaré %+.1f m (%s) · %s" % [icone, int(hora), minuto, mare, sentido, estado]
 	_painel.visible = _cena != null and _cena.name != "T"

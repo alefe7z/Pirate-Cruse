@@ -175,6 +175,7 @@ func _aplicar_mundo() -> void:
 	var navio_no_mundo := Transform3D(Basis(Vector3.UP, rumo), Vector3(posicao.x, 0.0, posicao.y))
 	if _porto:
 		_porto.transform = navio_no_mundo.affine_inverse()
+		_porto.position.y -= Relogio.mare
 	var longe := posicao.length() > 1.0 or absf(rumo) > 0.01
 	submarino.set_process_unhandled_input(not longe and not no_leme)
 
@@ -234,7 +235,7 @@ func _balancar(delta: float) -> void:
 		return
 	_tempo += delta
 	var ancorado := posicao.length() < 0.5 and absf(rumo) < 0.01
-	var mar := 0.35 if ancorado else 1.0
+	var mar := (0.35 if ancorado else 1.0) * Relogio.agitacao
 	_adernar = lerpf(_adernar, -_leme * clampf(velocidade / 14.0, 0.0, 1.0) * 0.07, 1.0 - exp(-delta * 1.5))
 	var rolagem := (sin(_tempo * 0.83) * 0.032 + sin(_tempo * 1.37 + 1.1) * 0.014) * mar + _adernar
 	var arfagem := (sin(_tempo * 0.61 + 0.4) * 0.018 + sin(_tempo * 1.13 + 2.0) * 0.008) * mar

@@ -123,6 +123,14 @@ sete clipes do modelo recebido, as ações adaptadas e os alvos para piscada,
 boca e respiração. A [cena editável](../blender/luffy-novo.blend) contém
 o rig, as texturas empacotadas e as ações para edição no Blender.
 
+### Grama de Foosha Village
+
+As lâminas da relva usam cores por vértice e se curvam em rajadas, com as
+raízes fixas. No Blender, pressione **Espaço** para ver o vento animado.
+No Godot, o shader `assets/foosha/relva.gdshader` controla a flexão.
+
+[Imagem da relva](../docs/relva-na-estrada.png) · [Vídeo do vento](../docs/relva-ao-vento.mp4)
+
 ## Dia e noite
 
 O autoload `relogio.gd` (nó **Relogio**) guarda a hora entre as cenas e move

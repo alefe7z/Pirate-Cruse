@@ -1,5 +1,7 @@
 extends Node3D
 
+const RELVA := preload("res://assets/foosha/relva.gdshader")
+
 @export var pintura_da_vila: Material
 
 @onready var mapa: Node3D = $Vila
@@ -23,6 +25,12 @@ func _ready() -> void:
 			lampiao.position = (casa as Node3D).position + Vector3(0, 2.4, 0)
 			lampiao.add_to_group("acende_a_noite")
 			add_child(lampiao)
+	var relva := mapa.get_node_or_null("RelvaComVento") as MeshInstance3D
+	if relva != null:
+		var material := ShaderMaterial.new()
+		material.shader = RELVA
+		relva.material_override = material
+		relva.extra_cull_margin = 0.25
 	for indice in range(1, 6):
 		var rotor := mapa.get_node("Rotor%02d" % indice) as Node3D
 		rotores.append(rotor)

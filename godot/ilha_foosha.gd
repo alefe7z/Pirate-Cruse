@@ -33,6 +33,12 @@ func _ready() -> void:
 		malha.material_override = pintura
 		malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		malha.visibility_range_end = 2600.0
+	var relva := vila.get_node_or_null("RelvaComVento") as MeshInstance3D
+	if relva:
+		var material_relva := ShaderMaterial.new()
+		material_relva.shader = preload("res://assets/foosha/relva.gdshader")
+		relva.material_override = material_relva
+		relva.visibility_range_end = 220.0
 	var terreno := vila.get_node_or_null("Terreno") as MeshInstance3D
 	if terreno:
 		terreno.material_override = _pintura_do_terreno(pintura)

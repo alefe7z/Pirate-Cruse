@@ -158,3 +158,28 @@ func _aplicar() -> void:
 	var sentido := "enchente" if cos((hora - 3.0) / 12.42 * TAU) > 0.0 else "vazante"
 	_relogio.text = "%s  %02d:%02d\nmaré %+.1f m (%s) · %s" % [icone, int(hora), minuto, mare, sentido, estado]
 	_painel.visible = _cena != null and _cena.name != "T"
+
+
+## F12 salva um print da tela em user://prints (veja o caminho no aviso).
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("capturar_tela") and not event.is_echo():
+		_painel.visible = false
+		await RenderingServer.frame_post_draw
+		var imagem := get_viewport().get_texture().get_image()
+		_painel.visible = true
+		DirAccess.make_dir_recursive_absolute("user://prints")
+		var nome := "user://prints/print_%s.png" % Time.get_datetime_string_from_system().replace(":", "-")
+		imagem.save_png(nome)
+		_avisar("Print salvo em " + ProjectSettings.globalize_path(nome))
+
+
+func _avisar(texto: String) -> void:
+	var aviso := Label.new()
+	aviso.text = texto
+	aviso.position = Vector2(22, 760)
+	aviso.add_theme_font_size_override("font_size", 16)
+	aviso.add_theme_color_override("font_color", Color(1, 0.97, 0.88))
+	aviso.add_theme_color_override("font_outline_color", Color(0.03, 0.05, 0.09, 0.9))
+	aviso.add_theme_constant_override("outline_size", 6)
+	_painel.add_child(aviso)
+	get_tree().create_timer(3.0).timeout.connect(aviso.queue_free)

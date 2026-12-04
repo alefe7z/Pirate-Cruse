@@ -23,6 +23,7 @@ usar={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":69)]}
 viajar={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":70)]}
 correr={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":4194325)]}
 acelerar_tempo={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":84)]}
+capturar_tela={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":4194343)]}
 reiniciar={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":82)]}
 
 [rendering]

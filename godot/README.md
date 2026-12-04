@@ -127,7 +127,7 @@ o rig, as texturas empacotadas e as ações para edição no Blender.
 
 O autoload `relogio.gd` (nó **Relogio**) guarda a hora entre as cenas e move
 o sol e a lua, a luz ambiente, a névoa e o brilho. Um dia completo dura
-16 minutos (`minutos_por_dia`). Segure **T** para acelerar o tempo; o
+16 minutos (`minutos_por_dia`). Segure **T** para acelerar o tempo e pressione **F12** para salvar um print (pasta `prints` dos dados do usuário do Godot, o caminho aparece na tela); o
 relógio aparece no canto superior direito, junto com a maré e o estado do mar.
 
 A **maré** sobe e desce cerca de 0,9 m duas vezes por dia (`amplitude_da_mare`).

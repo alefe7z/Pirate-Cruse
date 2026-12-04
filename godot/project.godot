@@ -16,6 +16,7 @@ andar_atras={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":83
 andar_esquerda={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":65),Object(InputEventKey,"physical_keycode":4194319)]}
 andar_direita={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":68),Object(InputEventKey,"physical_keycode":4194321)]}
 usar={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":69)]}
+viajar={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":70)]}
 reiniciar={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":82)]}
 
 [rendering]

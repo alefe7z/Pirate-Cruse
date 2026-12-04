@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=25 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/navio.glb" id="1_navio"]
 [ext_resource type="Script" path="res://passeio.gd" id="2_passeio"]
@@ -17,6 +17,8 @@
 
 [ext_resource type="Script" path="res://superficie_mar.gd" id="12_mar_malha"]
 [ext_resource type="Texture2D" path="res://assets/ceu/nuvens-panorama.png" id="13_nuvens"]
+
+[ext_resource type="Script" path="res://viagem_local.gd" id="14_viagem"]
 
 [sub_resource type="ShaderMaterial" id="Material_fundo"]
 shader = ExtResource("8_sedimentos")
@@ -285,3 +287,29 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.88, 0.96, 0.99, 1)
 theme_override_font_sizes/font_size = 16
 mouse_filter = 2
+
+
+[node name="RotaFoosha" type="Marker3D" parent="."]
+position = Vector3(4.674, 5.28, -13.12)
+script = ExtResource("14_viagem")
+destino = "res://foosha_village.tscn"
+descricao = "F   Embarcar para Foosha Village"
+
+
+[node name="Destino" type="Label" parent="Interface/Mira"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -235.0
+offset_top = -84.0
+offset_right = 235.0
+offset_bottom = -50.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.96, 0.82, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.075, 0.09, 0.96)
+theme_override_constants/outline_size = 7
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1

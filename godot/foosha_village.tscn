@@ -1,0 +1,170 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/foosha/vila.glb" id="1_vila"]
+[ext_resource type="Script" path="res://foosha_village.gd" id="2_foosha"]
+[ext_resource type="Script" path="res://passeio.gd" id="3_passeio"]
+[ext_resource type="Shader" path="res://agua.gdshader" id="4_mar"]
+[ext_resource type="Script" path="res://superficie_mar.gd" id="5_mar"]
+[ext_resource type="Script" path="res://viagem_local.gd" id="6_viagem"]
+[ext_resource type="Shader" path="res://assets/foosha/solo_foosha.gdshader" id="7_solo"]
+[ext_resource type="Shader" path="res://ceu_anime.gdshader" id="11_ceu"]
+[ext_resource type="Texture2D" path="res://assets/ceu/nuvens-panorama.png" id="13_nuvens"]
+
+[sub_resource type="ShaderMaterial" id="SkyMaterial_costa"]
+shader = ExtResource("11_ceu")
+shader_parameter/panorama_nuvens = ExtResource("13_nuvens")
+shader_parameter/rotacao = -0.11
+
+[sub_resource type="Sky" id="Sky_costa"]
+sky_material = SubResource("SkyMaterial_costa")
+
+[sub_resource type="Environment" id="Environment_luz"]
+background_mode = 2
+sky = SubResource("Sky_costa")
+ambient_light_source = 2
+ambient_light_color = Color(0.72, 0.80, 0.86, 1)
+ambient_light_energy = 0.51
+reflected_light_source = 2
+tonemap_mode = 2
+tonemap_exposure = 0.88
+fog_enabled = true
+fog_light_color = Color(0.64, 0.75, 0.78, 1)
+fog_density = 0.001
+fog_sky_affect = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_mar"]
+shader = ExtResource("4_mar")
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape_aventureiro"]
+radius = 0.28
+height = 1.73
+
+[sub_resource type="ShaderMaterial" id="Material_campo"]
+shader = ExtResource("7_solo")
+
+[node name="FooshaVillage" type="Node3D"]
+script = ExtResource("2_foosha")
+pintura_da_vila = SubResource("Material_campo")
+
+[node name="Ambiente" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_luz")
+
+[node name="Sol" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-49, -147, 0)
+light_color = Color(1, 0.94, 0.80, 1)
+light_energy = 0.92
+shadow_enabled = true
+shadow_bias = 0.11
+directional_shadow_max_distance = 145.0
+
+[node name="Vila" parent="." instance=ExtResource("1_vila")]
+
+[node name="Mar" type="MeshInstance3D" parent="."]
+script = ExtResource("5_mar")
+material_do_mar = SubResource("ShaderMaterial_mar")
+cast_shadow = 0
+
+[node name="Visitante" type="CharacterBody3D" parent="."]
+position = Vector3(0, 1.46, -84.5)
+rotation_degrees = Vector3(0, 180, 0)
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("3_passeio")
+
+[node name="Corpo" type="CollisionShape3D" parent="Visitante"]
+position = Vector3(0, 0.865, 0)
+shape = SubResource("CapsuleShape_aventureiro")
+
+[node name="Olhos" type="Camera3D" parent="Visitante"]
+position = Vector3(0, 1.59, 0)
+current = true
+fov = 72.0
+near = 0.06
+far = 1100.0
+
+[node name="Interface" type="CanvasLayer" parent="."]
+
+[node name="Mira" type="Control" parent="Interface"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Centro" type="Label" parent="Interface/Mira"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -8.0
+offset_top = -11.0
+offset_right = 8.0
+offset_bottom = 11.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.94, 0.81, 0.95)
+theme_override_colors/font_shadow_color = Color(0.02, 0.04, 0.05, 1)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+text = "+"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Dica" type="Label" parent="Interface/Mira"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -230.0
+offset_top = 35.0
+offset_right = 230.0
+offset_bottom = 72.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.94, 0.76, 1)
+theme_override_colors/font_outline_color = Color(0.025, 0.04, 0.05, 1)
+theme_override_constants/outline_size = 9
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+
+
+[node name="Destino" type="Label" parent="Interface/Mira"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -235.0
+offset_top = -84.0
+offset_right = 235.0
+offset_bottom = -50.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.96, 0.82, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.075, 0.09, 0.96)
+theme_override_constants/outline_size = 7
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+
+[node name="Lugar" type="Label" parent="Interface/Mira"]
+layout_mode = 0
+offset_left = 25.0
+offset_top = 17.0
+offset_right = 280.0
+offset_bottom = 60.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.96, 0.84, 1)
+theme_override_colors/font_outline_color = Color(0.09, 0.13, 0.14, 0.94)
+theme_override_constants/outline_size = 7
+theme_override_font_sizes/font_size = 24
+text = "Foosha Village"
+
+[node name="RotaNavio" type="Marker3D" parent="."]
+position = Vector3(0, 1.4, -87)
+script = ExtResource("6_viagem")
+destino = "res://navio_interativo.tscn"
+descricao = "F   Voltar ao Thousand Sunny"

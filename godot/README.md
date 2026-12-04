@@ -59,3 +59,15 @@ Para ajustar as cores ou girar o panorama, selecione **Ambiente** e abra
 **Environment → Sky → Sky Material → Shader Parameters**.
 No Blender, a textura do panorama está empacotada na cena e pode ser editada
 pelo material de **Mundo** no Editor de Sombreamento.
+
+## Foosha Village
+
+No cais do Thousand Sunny, pressione **F** para viajar a Foosha Village.
+A estrada liga o cais às casas, aos pastos e aos moinhos. Para voltar,
+pressione **F** junto ao ponto de chegada no cais da vila.
+
+Abra [foosha_village.tscn](foosha_village.tscn) com **F6** para testar
+o mapa diretamente. O arquivo [foosha-village.blend](../blender/foosha-village.blend)
+contém o cenário por coleções e duas câmeras, uma na estrada e outra sobre o porto.
+O exportador [gerar_foosha.py](../tools/blender/gerar_foosha.py) recria o cenário
+a partir do código e gera o GLB usado pelo Godot.

@@ -17,7 +17,7 @@ uniform float brilho_do_sol : hint_range(0.0, 3.0, 0.01) = 1.0;
 uniform sampler2D textura_profundidade : hint_depth_texture, filter_nearest, repeat_disable;
 uniform vec4 cor_rasa : source_color = vec4(0.18, 0.90, 0.86, 1.0);
 uniform float distancia_rasa : hint_range(0.1, 40.0) = 5.0;
-uniform float espuma_borda : hint_range(0.0, 5.0) = 0.7;
+uniform float espuma_borda : hint_range(0.0, 5.0) = 0.34;
 uniform float espuma_corte : hint_range(0.0, 1.0) = 0.45;
 uniform float linhas_distancia : hint_range(0.0, 10.0) = 2.8;
 uniform float linhas_quantidade : hint_range(1.0, 8.0) = 3.0;
@@ -25,6 +25,12 @@ uniform float linhas_velocidade : hint_range(0.0, 5.0) = 1.1;
 uniform float linhas_largura : hint_range(0.01, 0.5) = 0.16;
 // Disco de sol toon (corte duro) refletido nas cristas.
 uniform float disco_do_sol : hint_range(0.0, 0.05) = 0.006;
+// Cáusticas celulares na água rasa e faíscas duras de micro-ondulação.
+uniform vec4 cor_causticas : source_color = vec4(0.72, 1.0, 1.0, 1.0);
+uniform float causticas : hint_range(0.0, 1.0) = 0.45;
+uniform float escala_causticas : hint_range(0.05, 2.0) = 0.55;
+uniform float limiar_faiscas : hint_range(0.9, 0.999) = 0.985;
+uniform float intensidade_faiscas : hint_range(0.0, 3.0) = 1.4;
 uniform vec4 espuma : source_color = vec4(0.94, 0.99, 1.0, 1.0);
 uniform float intensidade_ondas : hint_range(0.0, 1.6, 0.01) = 1.0;
 uniform float velocidade_ondas : hint_range(0.0, 2.0, 0.01) = 1.0;
@@ -212,6 +218,11 @@ void fragment() {
 	coluna *= clamp(abs(vista.y), 0.15, 1.0);
 	float raso = 1.0 - smoothstep(0.0, distancia_rasa, coluna);
 	agua = mix(agua, cor_rasa.rgb, raso * 0.75);
+	// Cáusticas: duas redes celulares cruzadas, só onde dá para ver o fundo.
+	vec2 c1 = celulas(mundo * escala_causticas + vec2(t * 0.05, t * 0.036));
+	vec2 c2 = celulas(mundo * escala_causticas * 1.35 - vec2(t * 0.04, -t * 0.056) + c1 * 0.3);
+	float rede_c = step(0.86, 1.0 - min(c1.y - c1.x, c2.y - c2.x) * 3.2);
+	agua = mix(agua, cor_causticas.rgb, rede_c * raso * causticas * (1.0 - noite * 0.7));
 
 	// Espuma sólida recortada por ruído + linhas paralelas que pulsam.
 	float ruido_borda = ruido(mundo * 0.9 + vec2(t * 0.25, -t * 0.18));
@@ -226,6 +237,13 @@ void fragment() {
 	// Disco de sol: reflexo toon com borda dura nas faces voltadas para a luz.
 	float disco = step(1.0 - disco_do_sol, alinhado) * smoothstep(0.0, 0.4, altura_onda + 0.3);
 	agua += cor_do_sol * disco * 1.6 * brilho_do_sol * (1.0 - noite) * smoothstep(-0.05, 0.1, sol.y);
+
+	// Faíscas: normal perturbada por micro-ondulação, reflexo com corte duro.
+	vec2 micro_f = vec2(ruido(mundo * 2.3 + vec2(t * 0.9, 0.0)), ruido(mundo * 2.3 - vec2(0.0, t * 0.9))) - 0.5;
+	vec3 n_micro = normalize(vec3(micro_f.x * 0.5, 1.0, micro_f.y * 0.5));
+	float pico = max(dot(reflect(-vista, n_micro), sol), 0.0);
+	float faisca_dura = step(limiar_faiscas, pico) * (1.0 - espuma_total);
+	agua += cor_do_sol * faisca_dura * intensidade_faiscas * brilho_do_sol * (1.0 - noite) * smoothstep(-0.05, 0.1, sol.y);
 
 	ALBEDO = mix(agua, espuma.rgb, clamp(max(franja * manchas * 0.52 + espuma_rastro * 0.8, espuma_total), 0.0, 0.95));
 	ALBEDO *= luz_do_dia.rgb;

@@ -154,3 +154,7 @@ janelas e os lampiões de Foosha Village acendem à noite (grupo `acende_a_noite
 - **Água rasa** (`cor_rasa`, `distancia_rasa`): fica turquesa clara perto da areia e das pedras.
 - **Espuma de contato** (`espuma_borda`, `espuma_corte`, `linhas_*`): faixa branca em volta de estacas, costa e casco, com linhas que pulsam.
 - **Disco do sol** (`disco_do_sol`): reflexo toon do sol na água.
+- **Cáusticas** (`causticas`, `escala_causticas`): rede de luz celular na água rasa.
+- **Faíscas** (`limiar_faiscas`, `intensidade_faiscas`): pontinhos duros de sol por micro-ondulação.
+
+Terreno (`solo_foosha.gdshader`): a borda entre areia e grama é um corte anime com tufos (`corte_grama`, `ruido_tufos`), sem degradê borrado.

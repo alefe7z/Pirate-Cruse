@@ -7,6 +7,8 @@ global uniform float noite;
 uniform bool e_terreno = false;
 uniform sampler2D textura_grama : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float escala_grama = 0.55;
+uniform float corte_grama : hint_range(0.001, 0.1) = 0.006;
+uniform float ruido_tufos : hint_range(0.0, 0.3) = 0.09;
 uniform vec4 verde_de_referencia : source_color = vec4(0.36, 0.60, 0.18, 1.0);
 
 varying vec3 superficie;
@@ -37,7 +39,9 @@ void fragment() {
 	if (e_terreno) {
 		// Peso da grama: cores esverdeadas e saturadas do terreno.
 		vec3 c = COLOR.rgb;
-		float verde = smoothstep(0.02, 0.08, c.g - max(c.r, c.b) * 0.92);
+		// Corte anime: tufos recortados por ruído em vez de degradê borrado.
+		float tufos = ruido(superficie.xz * 0.18) * 0.7 + ruido(superficie.xz * 0.6) * 0.3 - 0.5;
+		float verde = smoothstep(-corte_grama, corte_grama, c.g - max(c.r, c.b) * 0.92 - 0.045 + tufos * ruido_tufos);
 		vec2 uv = superficie.xz * escala_grama;
 		// Duas amostras giradas escondem a repetição.
 		vec3 g1 = texture(textura_grama, uv).rgb;

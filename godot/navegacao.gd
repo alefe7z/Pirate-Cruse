@@ -127,7 +127,8 @@ func _aplicar_mundo() -> void:
 		mar_material.set_shader_parameter("rastro", clampf(velocidade / 14.0, 0.0, 1.0))
 	if ceu_material:
 		ceu_material.set_shader_parameter("rotacao", wrapf(-rumo / TAU, -0.5, 0.5))
-	sol.rotation = _sol_base - Vector3(0.0, rumo, 0.0)
+	# O sol e a lua são posicionados pelo Relogio; aqui só se informa o giro.
+	Relogio.giro = -rumo
 	vento.vento_mundo = _vento_base.rotated(Vector3.UP, -rumo)
 	# O porto fica parado no mundo: no referencial do navio ele recebe a inversa.
 	var navio_no_mundo := Transform3D(Basis(Vector3.UP, rumo), Vector3(posicao.x, 0.0, posicao.y))

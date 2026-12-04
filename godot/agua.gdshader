@@ -12,6 +12,11 @@ uniform vec2 origem_mar = vec2(0.0);
 uniform float rumo_mar = 0.0;
 uniform float rastro : hint_range(0.0, 1.0) = 0.0;
 
+global uniform vec4 luz_do_dia;
+global uniform float noite;
+global uniform vec3 direcao_da_luz;
+global uniform vec3 direcao_da_lua;
+
 varying vec2 trecho;
 varying vec2 mundo;
 
@@ -73,7 +78,7 @@ void fragment() {
 
 	vec3 vista = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	float horizonte = pow(1.0 - clamp(abs(dot(normal_agua, vista)), 0.0, 1.0), 3.65);
-	vec3 sol = normalize(vec3(-0.45, 0.74, 0.50));
+	vec3 sol = normalize(direcao_da_luz);
 	float especular = pow(clamp(dot(normal_agua, normalize(sol + vista)), 0.0, 1.0), 19.0);
 	float horizonte_suave = smoothstep(0.10, 0.92, horizonte);
 	float prof = smoothstep(-97.0, 112.0, mundo.x + 0.22 * mundo.y);
@@ -98,5 +103,11 @@ void fragment() {
 	float laterais = 1.0 - smoothstep(0.0, 0.10, abs(casco - 1.0 + variacao_do_casco) - 0.05 - 0.25 * rastro);
 	float espuma_rastro = clamp(esteira * borbulha + laterais * manchas * step(0.01, rastro), 0.0, 1.0) * rastro;
 	ALBEDO = mix(agua, espuma.rgb, clamp(franja * manchas * 0.52 + espuma_rastro * 0.8, 0.0, 0.9));
+	ALBEDO *= luz_do_dia.rgb;
+	// Caminho de luar: brilho prateado que cintila na direção da lua.
+	vec3 lua = normalize(direcao_da_lua);
+	float luar = pow(clamp(dot(reflect(-vista, normal_agua), lua), 0.0, 1.0), 60.0);
+	float faiscas = smoothstep(0.55, 0.9, ruido(mundo * 2.3 + vec2(0.4, -0.3) * t));
+	ALBEDO += vec3(0.80, 0.88, 1.0) * luar * (0.35 + 1.4 * faiscas) * noite * step(0.0, lua.y);
 	ALPHA = FRONT_FACING ? mix(0.93, 0.995, prof) : 0.57;
 }

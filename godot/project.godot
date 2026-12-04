@@ -5,6 +5,10 @@ config/name="Navio Interativo"
 run/main_scene="res://navio_interativo.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 
+[autoload]
+
+Relogio="*res://relogio.gd"
+
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=800
@@ -18,8 +22,40 @@ andar_direita={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":
 usar={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":69)]}
 viajar={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":70)]}
 correr={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":4194325)]}
+acelerar_tempo={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":84)]}
 reiniciar={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":82)]}
 
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+
+[shader_globals]
+
+noite={
+"type": "float",
+"value": 0.0
+}
+crepusculo={
+"type": "float",
+"value": 0.0
+}
+luz_do_dia={
+"type": "color",
+"value": Color(1, 1, 1, 1)
+}
+direcao_da_luz={
+"type": "vec3",
+"value": Vector3(-0.446, 0.743, 0.498)
+}
+direcao_do_sol={
+"type": "vec3",
+"value": Vector3(-0.446, 0.743, 0.498)
+}
+direcao_da_lua={
+"type": "vec3",
+"value": Vector3(0.4, -0.7, -0.5)
+}
+giro_das_estrelas={
+"type": "float",
+"value": 0.0
+}

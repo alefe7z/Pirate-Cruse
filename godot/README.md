@@ -105,3 +105,16 @@ O [GLB do Luffy](assets/luffy-novo.glb) inclui o rig Mixamo de 65 ossos, os
 sete clipes do modelo recebido, as ações adaptadas e os alvos para piscada,
 boca e respiração. A [cena editável](../blender/luffy-novo.blend) contém
 o rig, as texturas empacotadas e as ações para edição no Blender.
+
+## Dia e noite
+
+O autoload `relogio.gd` (nó **Relogio**) guarda a hora entre as cenas e move
+o sol e a lua, a luz ambiente, a névoa e o brilho. Um dia completo dura
+16 minutos (`minutos_por_dia`). Segure **T** para acelerar o tempo; o
+relógio aparece no canto superior direito.
+
+Os shaders leem as variáveis globais de `project.godot` (`noite`,
+`crepusculo`, `luz_do_dia`, `direcao_do_sol`, `direcao_da_lua`...).
+O céu desenha o pôr do sol, as estrelas que cintilam, a Via Láctea, a lua
+com halo e nuvens prateadas pelo luar. O mar ganha o caminho de luar, e as
+janelas e os lampiões de Foosha Village acendem à noite (grupo `acende_a_noite`).

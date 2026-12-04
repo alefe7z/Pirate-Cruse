@@ -10,6 +10,17 @@ func _ready() -> void:
 	for modelo in mapa.find_children("*", "MeshInstance3D", true, false):
 		(modelo as MeshInstance3D).material_override = pintura_da_vila
 	(mapa.get_node("Terreno") as MeshInstance3D).create_trimesh_collision()
+	# Luz quente em volta de cada casa, acesa pelo Relogio à noite.
+	for casa in mapa.get_children():
+		if String(casa.name).begins_with("Casa"):
+			var lampiao := OmniLight3D.new()
+			lampiao.light_color = Color(1.0, 0.66, 0.34)
+			lampiao.light_energy = 1.6
+			lampiao.omni_range = 9.0
+			lampiao.omni_attenuation = 1.4
+			lampiao.position = (casa as Node3D).position + Vector3(0, 2.4, 0)
+			lampiao.add_to_group("acende_a_noite")
+			add_child(lampiao)
 	for indice in range(1, 6):
 		var rotor := mapa.get_node("Rotor%02d" % indice) as Node3D
 		rotores.append(rotor)

@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/navio.glb" id="1_navio"]
 [ext_resource type="Script" path="res://passeio.gd" id="2_passeio"]
@@ -16,6 +16,7 @@
 [ext_resource type="Shader" path="res://ceu_anime.gdshader" id="11_ceu"]
 
 [ext_resource type="Script" path="res://superficie_mar.gd" id="12_mar_malha"]
+[ext_resource type="Texture2D" path="res://assets/ceu/nuvens-panorama.png" id="13_nuvens"]
 
 [sub_resource type="ShaderMaterial" id="Material_fundo"]
 shader = ExtResource("8_sedimentos")
@@ -35,6 +36,9 @@ fog_sky_affect = 0.05
 
 [sub_resource type="ShaderMaterial" id="SkyMaterial_costa"]
 shader = ExtResource("11_ceu")
+shader_parameter/panorama_nuvens = ExtResource("13_nuvens")
+shader_parameter/rotacao = 0.06
+
 [sub_resource type="Sky" id="Sky_costa"]
 sky_material = SubResource("SkyMaterial_costa")
 
@@ -50,6 +54,7 @@ tonemap_exposure = 0.97
 fog_enabled = true
 fog_light_color = Color(0.64, 0.75, 0.78, 1)
 fog_density = 0.002
+fog_sky_affect = 0.0
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_mar"]
 shader = ExtResource("4_mar")

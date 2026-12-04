@@ -53,3 +53,9 @@ O nó **PinturaAnime** aplica sombras em faixas sobre as cores e texturas
 importadas do navio e do jardim. `tinta_anime.gdshader` controla as bandas
 da luz e a linha sutil do casco e das velas.
 O material do mar combina ondas de direções diferentes, reflexos suaves e espuma irregular junto ao casco.
+
+O céu usa um panorama de nuvens com sombras azuladas e um horizonte luminoso.
+Para ajustar as cores ou girar o panorama, selecione **Ambiente** e abra
+**Environment → Sky → Sky Material → Shader Parameters**.
+No Blender, a textura do panorama está empacotada na cena e pode ser editada
+pelo material de **Mundo** no Editor de Sombreamento.

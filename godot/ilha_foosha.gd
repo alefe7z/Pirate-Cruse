@@ -47,6 +47,10 @@ func _ready() -> void:
 		var rotor := vila.get_node_or_null("Rotor%02d" % indice) as Node3D
 		if rotor:
 			_rotores.append(rotor)
+	var vacas := Node3D.new()
+	vacas.name = "Vacas"
+	vacas.set_script(preload("res://vacas.gd"))
+	self.add_child(vacas)
 	var arvores := Node3D.new()
 	arvores.name = "Arvores"
 	arvores.set_script(ARVORES)

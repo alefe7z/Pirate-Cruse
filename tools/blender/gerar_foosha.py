@@ -809,8 +809,22 @@ def cow(name,x,y,yaw):
     ob=m.object(name,GARDEN,origin=(x,y,height(x,y)-.05))
     ob.rotation_euler.z=yaw
 
-for i,(x,y,a) in enumerate([(-12,-51,-.64),(-18,-49,.62),(-14,-58,.13),(10,-51,-.30),(14,-55,.85)]):
-    cow(f"Vaca {i+1:02d}",x,y,a)
+# As vacas agora são o modelo godot/assets/vaca.glb (vacas.gd); aqui só se
+# escolhem os pastos: grama aberta, longe de estradas, casas e da costa.
+VACAS=[]
+pasto=random.Random(808)
+grupos=[(-14,-53,5),(12,-53,3),(-40,-8,3),(45,-8,3),(-50,28,2),(42,30,2),(-6,72,2),(30,66,2),(-58,60,2),(55,55,2)]
+for gx,gy,quantas in grupos:
+    for k in range(quantas):
+        for _ in range(60):
+            x,y=gx+pasto.uniform(-7,7),gy+pasto.uniform(-7,7)
+            if coast(x,y)>-.12 or road_distance(x,y)<4 or not livre(x,y,3):
+                continue
+            if any(math.hypot(x-v["x"],-y-v["z"])<3.2 for v in VACAS):
+                continue
+            VACAS.append({"x":round(x,2),"y":round(height(x,y),2),"z":round(-y,2),"giro":round(pasto.uniform(0,math.tau),2)})
+            break
+(OUT/"vacas.json").write_text(json.dumps(VACAS))
 
 def lake():
     m=Mesh()

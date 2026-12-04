@@ -164,3 +164,8 @@ Terreno (`solo_foosha.gdshader`): a borda entre areia e grama é um corte anime 
 - `solo_foosha.gdshader`: sombra azul-arroxeada em faixa dura (`tom_da_sombra`, `limiar_da_sombra`), variação de tom no mundo contra repetição (`variacao_de_cor`) e luz de borda (`luz_de_borda`).
 - `contorno.gdshader`: contorno anime (casco invertido) nas casas, cais e pedras, como next_pass; o terreno fica sem contorno.
 - `Relogio`: saturação 1.1 de dia e contraste 1.06 no Environment.
+
+## Vacas
+
+`vacas.gd` espalha `assets/vaca.glb` pelos pastos (`assets/foosha/vacas.json`, escolhidos por `gerar_foosha.py`) e anima os ossos: cabeça baixa mastigando, às vezes levanta e olha em volta, rabo balançando.
+O modelo original usava compressão meshopt, que o Godot não lê; foi descomprimido e reduzido para ~16 mil triângulos no Blender.

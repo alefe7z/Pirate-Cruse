@@ -15,6 +15,10 @@ func _ready() -> void:
 	var terreno := mapa.get_node("Terreno") as MeshInstance3D
 	terreno.material_override = _pintura_do_terreno(pintura_da_vila)
 	terreno.create_trimesh_collision()
+	var vacas := Node3D.new()
+	vacas.name = "Vacas"
+	vacas.set_script(preload("res://vacas.gd"))
+	mapa.add_child(vacas)
 	# Lampiões das estradas (posições em lampioes.json, de gerar_foosha.py).
 	var lampioes: Array = JSON.parse_string(FileAccess.get_file_as_string("res://assets/foosha/lampioes.json"))
 	for p in lampioes:

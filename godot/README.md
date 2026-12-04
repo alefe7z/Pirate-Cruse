@@ -60,6 +60,22 @@ Para ajustar as cores ou girar o panorama, selecione **Ambiente** e abra
 No Blender, a textura do panorama está empacotada na cena e pode ser editada
 pelo material de **Mundo** no Editor de Sombreamento.
 
+## Navegar com o Thousand Sunny
+
+Entre na cabine e aproxime-se da mesa de navegação. Pressione **E** para
+assumir o leme. A passarela é recolhida assim que o navio começa a andar.
+
+- **W/S** sobem ou baixam as velas (recolhidas, meia vela, vela cheia e toda a força).
+- **A/D** giram o leme. A curva fica mais fechada com mais velocidade.
+- **Mouse** gira a câmera e a **roda** aproxima ou afasta.
+- **E** larga o leme para andar pelo convés com o navio em movimento.
+- Perto do porto, pare o navio e pressione **F** para atracar.
+
+O navio fica na origem da cena e o mundo se move ao redor dele.
+`navegacao.gd` desloca o mar (`origem_mar` e `rumo_mar` em `agua.gdshader`),
+gira o céu, o sol e o vento e move o nó **Porto**, que guarda o cais e o
+fundo do mar. O parâmetro `rastro` controla a espuma atrás da popa.
+
 ## Foosha Village
 
 No cais do Thousand Sunny, pressione **F** para viajar a Foosha Village.

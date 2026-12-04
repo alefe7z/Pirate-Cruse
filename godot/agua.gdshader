@@ -7,8 +7,19 @@ uniform vec4 reflexo_claro : source_color = vec4(0.53, 0.74, 0.88, 1.0);
 uniform vec4 espuma : source_color = vec4(0.85, 0.95, 0.97, 1.0);
 uniform float intensidade_ondas : hint_range(0.0, 1.6, 0.01) = 1.0;
 uniform float velocidade_ondas : hint_range(0.0, 2.0, 0.01) = 1.0;
+// Navegação: o navio fica na origem e o mar desliza por baixo dele.
+uniform vec2 origem_mar = vec2(0.0);
+uniform float rumo_mar = 0.0;
+uniform float rastro : hint_range(0.0, 1.0) = 0.0;
 
 varying vec2 trecho;
+varying vec2 mundo;
+
+vec2 para_o_mundo(vec2 local) {
+	float c = cos(rumo_mar);
+	float s = sin(rumo_mar);
+	return vec2(local.x * c + local.y * s, -local.x * s + local.y * c) + origem_mar;
+}
 
 float amostra(vec2 celula) {
 	vec3 p = fract(celula.xyx * 0.1031);
@@ -44,18 +55,19 @@ vec3 corpo_das_ondas(vec2 p, float t) {
 
 void vertex() {
 	trecho = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	mundo = para_o_mundo(trecho);
 	float suporte_da_malha = 1.0 - smoothstep(65.0, 125.0, length(trecho));
-	VERTEX.y += corpo_das_ondas(trecho, TIME * velocidade_ondas).x * suporte_da_malha;
+	VERTEX.y += corpo_das_ondas(mundo, TIME * velocidade_ondas).x * suporte_da_malha;
 }
 
 void fragment() {
 	float t = TIME * velocidade_ondas;
-	vec3 ondulacao = corpo_das_ondas(trecho, t);
-	vec2 distancia_em_tela = max(abs(dFdx(trecho)), abs(dFdy(trecho)));
+	vec3 ondulacao = corpo_das_ondas(mundo, t);
+	vec2 distancia_em_tela = max(abs(dFdx(mundo)), abs(dFdy(mundo)));
 	float detalhe_visivel = 1.0 - smoothstep(0.70, 4.0, length(distancia_em_tela));
-	float micro = ruido(trecho * 0.72 + vec2(-0.18, 0.19) * t);
-	vec2 ripa = vec2(sin(trecho.x * 1.95 + trecho.y * 2.34 + micro * 6.3 - t * 4.7),
-		cos(trecho.x * 3.06 - trecho.y * 1.48 + micro * 5.1 + t * 3.8));
+	float micro = ruido(mundo * 0.72 + vec2(-0.18, 0.19) * t);
+	vec2 ripa = vec2(sin(mundo.x * 1.95 + mundo.y * 2.34 + micro * 6.3 - t * 4.7),
+		cos(mundo.x * 3.06 - mundo.y * 1.48 + micro * 5.1 + t * 3.8));
 	vec2 inclinacao = ondulacao.yz + ripa * (0.031 * detalhe_visivel);
 	vec3 normal_agua = normalize(vec3(-inclinacao.x, 1.0, -inclinacao.y));
 
@@ -64,7 +76,7 @@ void fragment() {
 	vec3 sol = normalize(vec3(-0.45, 0.74, 0.50));
 	float especular = pow(clamp(dot(normal_agua, normalize(sol + vista)), 0.0, 1.0), 19.0);
 	float horizonte_suave = smoothstep(0.10, 0.92, horizonte);
-	float prof = smoothstep(-97.0, 112.0, trecho.x + 0.22 * trecho.y);
+	float prof = smoothstep(-97.0, 112.0, mundo.x + 0.22 * mundo.y);
 	vec3 agua = mix(agua_rasa.rgb, agua_profunda.rgb, prof);
 	float tom = 1.0 + ondulacao.x * 0.37 + (micro - 0.5) * 0.063;
 	agua = mix(agua * tom, reflexo_claro.rgb, horizonte_suave * 0.64);
@@ -73,10 +85,18 @@ void fragment() {
 	float casco = length((trecho - vec2(-0.85, 0.0)) / vec2(10.65, 4.30));
 	float variacao_do_casco = (ruido(trecho * 0.48 + vec2(0.29, -0.10) * t) - 0.5) * 0.085;
 	float franja = 1.0 - smoothstep(0.012, 0.084, abs(casco - 1.0 + variacao_do_casco));
-	float manchas = smoothstep(0.32, 0.77, ruido(trecho * 0.85 + vec2(0.39, -0.16) * t));
-	vec2 reflexos_em_movimento = trecho * 0.31 + vec2(0.13, -0.12) * t;
+	float manchas = smoothstep(0.32, 0.77, ruido(mundo * 0.85 + vec2(0.39, -0.16) * t));
+	vec2 reflexos_em_movimento = mundo * 0.31 + vec2(0.13, -0.12) * t;
 	float mascara_de_luz = smoothstep(0.40, 0.76, ruido(reflexos_em_movimento));
 	agua = mix(agua, espuma.rgb, smoothstep(0.21, 0.78, especular) * mascara_de_luz * detalhe_visivel * 0.47);
-	ALBEDO = mix(agua, espuma.rgb, franja * manchas * 0.52);
+	// Rastro: espuma que se abre atrás da popa (+X) conforme a velocidade.
+	float atras = trecho.x - 17.0;
+	float abertura = 2.6 + max(atras, 0.0) * 0.16;
+	float esteira = smoothstep(0.0, 3.0, atras) * (1.0 - smoothstep(25.0, 25.0 + 120.0 * rastro, atras));
+	esteira *= 1.0 - smoothstep(abertura * 0.55, abertura, abs(trecho.y));
+	float borbulha = smoothstep(0.38, 0.70, ruido(mundo * 1.3 + vec2(0.0, 0.5) * t));
+	float laterais = 1.0 - smoothstep(0.0, 0.10, abs(casco - 1.0 + variacao_do_casco) - 0.05 - 0.25 * rastro);
+	float espuma_rastro = clamp(esteira * borbulha + laterais * manchas * step(0.01, rastro), 0.0, 1.0) * rastro;
+	ALBEDO = mix(agua, espuma.rgb, clamp(franja * manchas * 0.52 + espuma_rastro * 0.8, 0.0, 0.9));
 	ALPHA = FRONT_FACING ? mix(0.93, 0.995, prof) : 0.57;
 }

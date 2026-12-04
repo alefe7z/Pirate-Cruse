@@ -1,4 +1,4 @@
-[gd_scene load_steps=25 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/navio.glb" id="1_navio"]
 [ext_resource type="Script" path="res://passeio.gd" id="2_passeio"]
@@ -19,6 +19,7 @@
 [ext_resource type="Texture2D" path="res://assets/ceu/nuvens-panorama.png" id="13_nuvens"]
 
 [ext_resource type="Script" path="res://viagem_local.gd" id="14_viagem"]
+[ext_resource type="Script" path="res://navegacao.gd" id="15_navegacao"]
 
 [sub_resource type="ShaderMaterial" id="Material_fundo"]
 shader = ExtResource("8_sedimentos")
@@ -313,3 +314,29 @@ theme_override_colors/font_outline_color = Color(0.04, 0.075, 0.09, 0.96)
 theme_override_constants/outline_size = 7
 theme_override_font_sizes/font_size = 20
 horizontal_alignment = 1
+
+
+[node name="Navegacao" type="Node3D" parent="."]
+script = ExtResource("15_navegacao")
+mar_material = SubResource("ShaderMaterial_mar")
+ceu_material = SubResource("SkyMaterial_costa")
+
+[node name="Camera" type="Camera3D" parent="Navegacao"]
+fov = 62.0
+near = 0.3
+far = 2400.0
+
+[node name="Painel" type="CanvasLayer" parent="Navegacao"]
+
+[node name="Margem" type="PanelContainer" parent="Navegacao/Painel"]
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 560.0
+offset_bottom = 90.0
+theme_override_styles/panel = SubResource("StyleBox_controles")
+mouse_filter = 2
+
+[node name="Texto" type="Label" parent="Navegacao/Painel/Margem"]
+theme_override_colors/font_color = Color(0.88, 0.96, 0.99, 1)
+theme_override_font_sizes/font_size = 16
+mouse_filter = 2

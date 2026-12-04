@@ -9,7 +9,9 @@ extends Node3D
 func _ready() -> void:
 	for modelo in mapa.find_children("*", "MeshInstance3D", true, false):
 		(modelo as MeshInstance3D).material_override = pintura_da_vila
-	(mapa.get_node("Terreno") as MeshInstance3D).create_trimesh_collision()
+	var terreno := mapa.get_node("Terreno") as MeshInstance3D
+	terreno.material_override = _pintura_do_terreno(pintura_da_vila)
+	terreno.create_trimesh_collision()
 	# Luz quente em volta de cada casa, acesa pelo Relogio à noite.
 	for casa in mapa.get_children():
 		if String(casa.name).begins_with("Casa"):
@@ -29,3 +31,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	for indice in rotores.size():
 		rotores[indice].rotate_object_local(Vector3.FORWARD, delta * (0.40 + 0.06 * indice))
+
+
+func _pintura_do_terreno(base: Material) -> ShaderMaterial:
+	var pintura := base.duplicate() as ShaderMaterial
+	pintura.set_shader_parameter("e_terreno", true)
+	pintura.set_shader_parameter("textura_grama", preload("res://assets/foosha/grama.png"))
+	return pintura

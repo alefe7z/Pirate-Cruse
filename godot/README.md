@@ -106,6 +106,12 @@ tronco com raízes, galhos em três níveis, casca texturizada e copas de
 cartões com folhas recortadas. `arvores.gd` planta as quatro variações nas
 posições de `assets/foosha/arvores.json`, com colisão nos troncos.
 
+### Grama
+
+O terreno usa a textura pintada `assets/foosha/grama.png`, gerada por
+[gerar_grama.py](../tools/blender/gerar_grama.py). O tom do mapa (prados mais
+claros ou mais escuros) tinge a textura. `escala_grama` controla o tamanho.
+
 ### Luffy em Foosha Village
 
 Na vila, **WASD** move o Luffy e o **mouse** controla a câmera em terceira

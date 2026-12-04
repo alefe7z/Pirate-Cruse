@@ -33,6 +33,9 @@ func _ready() -> void:
 		malha.material_override = pintura
 		malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		malha.visibility_range_end = 2600.0
+	var terreno := vila.get_node_or_null("Terreno") as MeshInstance3D
+	if terreno:
+		terreno.material_override = _pintura_do_terreno(pintura)
 	for indice in range(1, 6):
 		var rotor := vila.get_node_or_null("Rotor%02d" % indice) as Node3D
 		if rotor:
@@ -46,3 +49,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	for indice in _rotores.size():
 		_rotores[indice].rotate_object_local(Vector3.FORWARD, delta * (0.40 + 0.06 * indice))
+
+
+func _pintura_do_terreno(base: Material) -> ShaderMaterial:
+	var pintura := base.duplicate() as ShaderMaterial
+	pintura.set_shader_parameter("e_terreno", true)
+	pintura.set_shader_parameter("textura_grama", preload("res://assets/foosha/grama.png"))
+	return pintura

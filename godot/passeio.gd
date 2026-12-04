@@ -4,6 +4,8 @@ const ALCANCE := 2.7
 const SENSIBILIDADE := 0.0022
 
 @export var velocidade := 3.25
+## Multiplicador aplicado enquanto Shift (ação "correr") estiver pressionado.
+@export var fator_corrida := 2.6
 
 @onready var olhos: Camera3D = $Olhos
 @onready var dica: Label = $"../Interface/Mira/Dica"
@@ -58,8 +60,9 @@ func _physics_process(delta: float) -> void:
 
 func _mover(entrada: Vector2, delta: float) -> void:
 	var rumo := transform.basis * Vector3(entrada.x, 0, entrada.y)
-	velocity.x = rumo.x * velocidade
-	velocity.z = rumo.z * velocidade
+	var ritmo := velocidade * (fator_corrida if Input.is_action_pressed("correr") else 1.0)
+	velocity.x = rumo.x * ritmo
+	velocity.z = rumo.z * ritmo
 	if not is_on_floor():
 		velocity.y -= 18.0 * delta
 	move_and_slide()

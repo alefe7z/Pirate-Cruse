@@ -473,7 +473,8 @@ for low,high,x in [(66,93,0),(82.4,86.6,-9),(88.8,93.2,8)]:
         for i in range(52):
             dx=(i+.5)*.21*math.copysign(1,x)
             dock.box(dx,(low+high)/2,1.27,.20,high-low,.17,blend(color("wood"),color("warm"),rng.random()))
-        for i in range(4):
+        # A estaca i=0 ficaria no meio da passarela principal (x=0).
+        for i in range(1,4):
             for y in [low+.24,high-.24]:
                 dock.round(i*3.1*math.copysign(1,x),y,-1.7,[(0,.20,.20),(3.53,.16,.16)],8,"beam")
 dock.object("Cais-col",HARBOR)
@@ -600,7 +601,13 @@ for rotor in rotors:
     for frame,angle in [(1,0),(241,math.tau)]:
         rotor.rotation_euler.y=angle
         rotor.keyframe_insert("rotation_euler",index=1,frame=frame)
-    for curve in rotor.animation_data.action.fcurves:
+    action=rotor.animation_data.action
+    if hasattr(action,"fcurves"):
+        curves=action.fcurves
+    else:  # Blender 5: curvas ficam no channelbag da camada da ação
+        from bpy_extras import anim_utils
+        curves=anim_utils.action_get_channelbag_for_slot(action,rotor.animation_data.action_slot).fcurves
+    for curve in curves:
         for point in curve.keyframe_points:
             point.interpolation="LINEAR"
 scene.frame_set(1)

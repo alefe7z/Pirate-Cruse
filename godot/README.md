@@ -75,7 +75,8 @@ a partir do código e gera o GLB usado pelo Godot.
 ### Luffy em Foosha Village
 
 Na vila, **WASD** move o Luffy e o **mouse** controla a câmera em terceira
-pessoa. A caminhada e o repouso alternam durante o passeio.
+pessoa. Segure **Shift** para correr. A caminhada, a corrida e o repouso
+alternam conforme a velocidade.
 
 O [GLB do Luffy](assets/luffy-novo.glb) inclui o rig Mixamo de 65 ossos, os
 sete clipes do modelo recebido, as ações adaptadas e os alvos para piscada,

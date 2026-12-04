@@ -425,17 +425,6 @@ for i in range(13100):
     if field(x,y,.25)<-.24 and rng.random()<.75:
         continue
     z=height(x,y)-.020
-    for j in range(3):
-        dx,dy=rng.uniform(-.22,.22),rng.uniform(-.22,.22)
-        h=rng.uniform(.13,.43)
-        w=rng.uniform(.025,.08)
-        angle=rng.uniform(0,math.tau)
-        vx,vy=math.cos(angle)*w,math.sin(angle)*w
-        verts=[(x+dx-vx,y+dy-vy,z),(x+dx+vx,y+dy+vy,z),
-               (x+2*dx+vx*.55,y+2*dy+vy*.55,z+h*.64),(x+2.5*dx,y+2.5*dy,z+h),
-               (x+2*dx-vx*.45,y+2*dy-vy*.45,z+h*.64)]
-        leaf=blend(tint("74a63a"),tint("b7d861"),rng.random())
-        grass.add(verts,[(0,1,2,3,4)],leaf,.12)
     if i%23==0 and y<44:
         z+=.29
         flowers.beam((x,y,z-.31),(x,y,z),.021,"leaf")
@@ -444,7 +433,54 @@ for i in range(13100):
             angle=k*math.tau/5
             flowers.ball(x+math.cos(angle)*.067,y+math.sin(angle)*.067,z,.061,.052,.025,hue,5)
         flowers.ball(x,y,z+.024,.032,.035,.025,"tile",5)
-grass.object("Touceiras de relva",GARDEN)
+# Thin curved blades with a point color gradient and UV.y as the bend weight.
+grass_rng = random.Random(930)
+blade_uv = []
+for i in range(48000):
+    close = i >= 28000
+    x = grass_rng.uniform(-18, 18) if close else grass_rng.uniform(-72, 72)
+    y = grass_rng.uniform(-73, -30) if close else grass_rng.uniform(-74, 74)
+    if coast(x,y)>-.038 or road_distance(x,y)<2.75+.45*field(x,y,.7):
+        continue
+    if grass_rng.random() < .50-.48*smooth(-.3,.55,field(x,y,.26)):
+        continue
+    if any(abs(x-k[1])<k[3]*.53 and abs(y-k[2])<k[4]*.53 for k in houses):
+        continue
+    z=height(x,y)-.025
+    ground_tone=smooth(-.4,.55,field(x,y,.24))
+    for j in range(3):
+        angle=grass_rng.uniform(0,math.tau)
+        h=grass_rng.uniform(.12,.43)
+        width=grass_rng.uniform(.009,.030)
+        lean=grass_rng.uniform(.035,.18)
+        ax,ay=math.cos(angle),math.sin(angle)
+        start=len(grass.vertices)
+        tip=blend(tint("728d36"),tint("b0ca65"),.6*ground_tone+.4*grass_rng.random())
+        root=blend(tint("314a21"),tint("5c792c"),ground_tone)
+        for t,w in [(0,1),(.36,.83),(.70,.53),(1,.035)]:
+            for side in [-1,1]:
+                edge=width*w*side
+                grass.vertices.append((x+ax*lean*t*t-ay*edge,y+ay*lean*t*t+ax*edge,z+h*t))
+                grass.colors.append(blend(root,tip,t**.62)+(1,))
+                blade_uv.append(((side+1)*.5,t))
+        for level in range(3):
+            a=start+level*2
+            grass.polygons.append((a,a+1,a+3,a+2))
+relva=grass.object("RelvaComVento",GARDEN,point_colors=True)
+uv=relva.data.uv_layers.new(name="Altura das folhas")
+uv.data.foreach_set("uv",[c for loop in relva.data.loops for c in blade_uv[loop.vertex_index]])
+base=relva.shape_key_add(name="Base")
+for axis,name in enumerate(("Vento · seno","Vento · cosseno")):
+    key=relva.shape_key_add(name=name)
+    key.slider_min=-1
+    for i,point in enumerate(key.data):
+        x,y,z=base.data[i].co
+        phase=x*.67+y*.39
+        flex=(math.sin(phase) if axis==0 else math.cos(phase))*blade_uv[i][1]**2
+        point.co.x+=flex*.105
+        point.co.y-=flex*.036
+    driver=key.driver_add("value").driver
+    driver.expression=("cos" if axis==0 else "sin")+"(frame * .18)"
 flowers.object("Flores silvestres",GARDEN)
 
 for i in range(190):
@@ -611,5 +647,5 @@ for ob in scene.objects:
         ob.select_set(True)
         ob.data.materials[0]=EXPORT_PAINT
 bpy.ops.export_scene.gltf(filepath=str(OUT/"vila.glb"),export_format="GLB",use_selection=True,
-                         export_animations=False,export_vertex_color="ACTIVE")
+                         export_animations=False,export_morph=False,export_vertex_color="ACTIVE")
 print("Foosha Village exportada",flush=True)

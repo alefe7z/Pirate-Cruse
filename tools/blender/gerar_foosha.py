@@ -563,22 +563,27 @@ for i in range(48000):
         continue
     z=height(x,y)-.025
     ground_tone=smooth(-.4,.55,field(x,y,.24))
+    # Tufos baixos no pasto aberto, mais altos na beira das estradas e das casas.
+    beira=1-smooth(2.8,6.5,road_distance(x,y))
+    perto_de_casa=any(abs(x-k[1])<k[3]*.53+2.2 and abs(y-k[2])<k[4]*.53+2.2 for k in houses)
+    alto=max(beira,.7 if perto_de_casa else 0)
     for j in range(3):
         angle=grass_rng.uniform(0,math.tau)
-        h=grass_rng.uniform(.12,.43)
-        width=grass_rng.uniform(.009,.030)
-        lean=grass_rng.uniform(.035,.18)
+        h=grass_rng.uniform(.10,.24)*(1+1.6*alto)
+        width=grass_rng.uniform(.035,.06)*(1+.4*alto)
+        lean=grass_rng.uniform(.05,.14)*(1+alto)
         ax,ay=math.cos(angle),math.sin(angle)
         start=len(grass.vertices)
         tip=blend(tint("728d36"),tint("b0ca65"),.6*ground_tone+.4*grass_rng.random())
         root=blend(tint("314a21"),tint("5c792c"),ground_tone)
-        for t,w in [(0,1),(.36,.83),(.70,.53),(1,.035)]:
+        # Lâmina larga na base, 4 segmentos e ponta arredondada (sem serrilhado).
+        for t,w in [(0,1),(.3,.92),(.6,.74),(.85,.45),(1,.12)]:
             for side in [-1,1]:
                 edge=width*w*side
                 grass.vertices.append((x+ax*lean*t*t-ay*edge,y+ay*lean*t*t+ax*edge,z+h*t))
                 grass.colors.append(blend(root,tip,t**.62)+(1,))
                 blade_uv.append(((side+1)*.5,t))
-        for level in range(3):
+        for level in range(4):
             a=start+level*2
             grass.polygons.append((a,a+1,a+3,a+2))
 relva=grass.object("RelvaComVento",GARDEN,point_colors=True)

@@ -44,7 +44,9 @@ func _ready() -> void:
 	if relva != null:
 		var material := ShaderMaterial.new()
 		material.shader = RELVA
+		material.set_shader_parameter("ruido_vento", preload("res://assets/foosha/vento_ruido.tres"))
 		relva.material_override = material
+		relva.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		relva.extra_cull_margin = 0.25
 	for indice in range(1, 6):
 		var rotor := mapa.get_node("Rotor%02d" % indice) as Node3D

@@ -169,3 +169,10 @@ Terreno (`solo_foosha.gdshader`): a borda entre areia e grama é um corte anime 
 
 `vacas.gd` espalha `assets/vaca.glb` pelos pastos (`assets/foosha/vacas.json`, escolhidos por `gerar_foosha.py`) e anima os ossos: cabeça baixa mastigando, às vezes levanta e olha em volta, rabo balançando.
 O modelo original usava compressão meshopt, que o Godot não lê; foi descomprimido e reduzido para ~16 mil triângulos no Blender.
+
+## Grama anime
+
+- `relva.gdshader`: base com a cor média da grama do terreno (`cor_base`), degradê até `cor_ponta`, normal para cima (funde com o chão), luz toon com sombra azulada, sem especular.
+- Vento: `vento_ruido.tres` (FastNoiseLite Simplex Smooth, seamless, freq. 0.015) no espaço do mundo; curva só nas pontas (altura²) e faixas claras (`cor_rajada`) quando a rajada passa.
+- A grama não projeta sombra (`cast_shadow = OFF`), só recebe.
+- Lâminas (`gerar_foosha.py`): mais largas, 4 segmentos e ponta arredondada; baixas no pasto aberto e mais altas na beira das estradas e das casas.

@@ -38,7 +38,9 @@ func _ready() -> void:
 	if relva:
 		var material_relva := ShaderMaterial.new()
 		material_relva.shader = preload("res://assets/foosha/relva.gdshader")
+		material_relva.set_shader_parameter("ruido_vento", preload("res://assets/foosha/vento_ruido.tres"))
 		relva.material_override = material_relva
+		relva.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		relva.visibility_range_end = 220.0
 	var terreno := vila.get_node_or_null("Terreno") as MeshInstance3D
 	if terreno:

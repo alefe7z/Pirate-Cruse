@@ -1,10 +1,17 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never;
 
-uniform vec4 agua_rasa : source_color = vec4(0.14, 0.62, 0.67, 1.0);
-uniform vec4 agua_profunda : source_color = vec4(0.065, 0.29, 0.51, 1.0);
-uniform vec4 reflexo_claro : source_color = vec4(0.53, 0.74, 0.88, 1.0);
-uniform vec4 espuma : source_color = vec4(0.85, 0.95, 0.97, 1.0);
+uniform vec4 agua_rasa : source_color = vec4(0.10, 0.80, 0.84, 1.0);
+uniform vec4 agua_profunda : source_color = vec4(0.02, 0.46, 0.82, 1.0);
+uniform vec4 verde_agua : source_color = vec4(0.30, 0.92, 0.78, 1.0);
+uniform vec4 agua_abissal : source_color = vec4(0.03, 0.22, 0.58, 1.0);
+uniform vec4 horizonte_mar : source_color = vec4(0.03, 0.24, 0.62, 1.0);
+uniform vec4 reflexo_claro : source_color = vec4(0.62, 0.84, 0.96, 1.0);
+uniform float contraste : hint_range(0.0, 2.0, 0.01) = 1.0;
+uniform float brilho_da_rede : hint_range(0.0, 2.0, 0.01) = 1.0;
+uniform float cristas_brancas : hint_range(0.0, 2.0, 0.01) = 1.0;
+uniform float brilho_do_sol : hint_range(0.0, 3.0, 0.01) = 1.0;
+uniform vec4 espuma : source_color = vec4(0.94, 0.99, 1.0, 1.0);
 uniform float intensidade_ondas : hint_range(0.0, 1.6, 0.01) = 1.0;
 uniform float velocidade_ondas : hint_range(0.0, 2.0, 0.01) = 1.0;
 // Navegação: o navio fica na origem e o mar desliza por baixo dele.
@@ -39,6 +46,23 @@ float ruido(vec2 p) {
 	float a = mix(amostra(c), amostra(c + vec2(1.0, 0.0)), s.x);
 	float b = mix(amostra(c + vec2(0.0, 1.0)), amostra(c + vec2(1.0)), s.x);
 	return mix(a, b, s.y);
+}
+
+// Distância à semente mais próxima (x) e à borda entre células (y).
+vec2 celulas(vec2 p) {
+	vec2 base = floor(p);
+	vec2 f = fract(p);
+	float d1 = 8.0;
+	float d2 = 8.0;
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 o = vec2(float(i), float(j));
+			vec2 r = o + vec2(amostra(base + o), amostra(base + o + 17.3)) - f;
+			float d = dot(r, r);
+			if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+		}
+	}
+	return vec2(sqrt(d1), sqrt(d2) - sqrt(d1));
 }
 
 // Height and local slopes of each wave group, in metres.
@@ -82,10 +106,56 @@ void fragment() {
 	float especular = pow(clamp(dot(normal_agua, normalize(sol + vista)), 0.0, 1.0), 19.0);
 	float horizonte_suave = smoothstep(0.10, 0.92, horizonte);
 	float prof = smoothstep(-97.0, 112.0, mundo.x + 0.22 * mundo.y);
-	vec3 agua = mix(agua_rasa.rgb, agua_profunda.rgb, prof);
-	float tom = 1.0 + ondulacao.x * 0.37 + (micro - 0.5) * 0.063;
-	agua = mix(agua * tom, reflexo_claro.rgb, horizonte_suave * 0.64);
+	float distancia = length(VERTEX);
+	float longe = smoothstep(12.0, 240.0, distancia);
+	float perto = 1.0 - smoothstep(10.0, 90.0, distancia);
 
+	// Cores: turquesa perto, azul vivo no meio e azul profundo no horizonte,
+	// com "mares" aleatórios de verde-água claro e de azul mais escuro.
+	float manchas_grandes = ruido(mundo * 0.010) * 0.55 + ruido(mundo * 0.027 + 5.3) * 0.30 + ruido(mundo * 0.07 - 2.1) * 0.15;
+	float baixio = smoothstep(0.56, 0.78, manchas_grandes);
+	float fossa = 1.0 - smoothstep(0.22, 0.40, manchas_grandes);
+	vec3 agua = mix(agua_rasa.rgb, agua_profunda.rgb, smoothstep(0.30, 0.62, manchas_grandes * 0.6 + longe * 0.55));
+	agua = mix(agua, verde_agua.rgb, baixio * (1.0 - longe) * 0.75);
+	agua = mix(agua, agua_abissal.rgb, fossa * 0.7);
+	agua = mix(agua, horizonte_mar.rgb, smoothstep(0.25, 1.0, longe) * 0.9);
+
+	// Contraste das ondas: cristas claras e vales mais escuros e frios.
+	float altura_onda = ondulacao.x / (0.35 * intensidade_ondas + 0.01);
+	agua *= 1.0 + clamp(altura_onda, -1.0, 1.0) * 0.20 * contraste;
+	agua = mix(agua, agua * vec3(0.55, 0.66, 0.95), smoothstep(0.0, -0.9, altura_onda) * 0.45 * contraste);
+	float tom = 1.0 + (micro - 0.5) * 0.08;
+	agua = mix(agua * tom, reflexo_claro.rgb, horizonte_suave * 0.28 * (1.0 - longe * 0.6));
+
+	// Rede de luz: linhas brancas finas que se deformam com a água.
+	vec2 deriva = vec2(ruido(mundo * 0.17 + t * 0.12), ruido(mundo * 0.15 - t * 0.10 + 7.0)) * 3.4
+		+ vec2(ruido(mundo * 0.6 + t * 0.3), ruido(mundo * 0.55 - t * 0.25 + 3.0)) * 0.9;
+	vec2 rede_a = celulas(mundo * 0.36 + deriva + vec2(0.05, 0.03) * t);
+	vec2 rede_b = celulas(mundo * 0.71 - deriva * 0.8 + vec2(-0.04, 0.06) * t);
+	float rede = (1.0 - smoothstep(0.006, 0.045, rede_a.y)) * 0.8 + (1.0 - smoothstep(0.004, 0.03, rede_b.y)) * 0.3;
+	float quebra = smoothstep(0.35, 0.75, ruido(mundo * 0.55 + vec2(t * 0.2, 0.0))) * smoothstep(0.30, 0.70, ruido(mundo * 0.08 + 3.0) + baixio * 0.35);
+	rede *= detalhe_visivel * (1.0 - longe) * quebra;
+	agua = mix(agua, espuma.rgb, clamp(rede, 0.0, 1.0) * 0.42 * brilho_da_rede);
+
+	// Cristas brancas espalhadas, alongadas no sentido das ondas.
+	vec2 risco_uv = vec2(mundo.x * 0.30 + mundo.y * 0.17, mundo.y * 1.6 - mundo.x * 0.35);
+	float crista = smoothstep(0.35, 0.95, altura_onda) * smoothstep(0.62, 0.86, ruido(risco_uv + vec2(t * 0.35, 0.0)));
+	float carneirinhos = smoothstep(0.86, 0.96, ruido(risco_uv * 0.55 + vec2(-t * 0.2, 9.0))) * smoothstep(0.1, 0.6, longe);
+	agua = mix(agua, espuma.rgb, clamp(crista * 0.85 + carneirinhos * 0.7, 0.0, 1.0) * cristas_brancas);
+
+	// Caminho de sol: faixa de reflexo e cintilações que estouram em brilho.
+	vec3 refletido = reflect(-vista, normal_agua);
+	float alinhado = clamp(dot(refletido, sol), 0.0, 1.0);
+	float caminho = pow(alinhado, 90.0) * 0.9 + pow(alinhado, 18.0) * 0.18;
+	vec2 grade = mundo * 2.2;
+	vec2 celula_brilho = floor(grade);
+	vec2 ponto = vec2(amostra(celula_brilho + 3.1), amostra(celula_brilho + 8.7));
+	float pisca = pow(0.5 + 0.5 * sin(t * (3.0 + amostra(celula_brilho) * 6.0) + amostra(celula_brilho + 1.3) * 40.0), 6.0);
+	float raio_brilho = 0.10 + 0.25 * longe;
+	float faisca = (1.0 - smoothstep(0.0, raio_brilho, length(fract(grade) - ponto))) * pisca;
+	float onde_brilha = smoothstep(0.55, 0.95, alinhado) + step(0.992, amostra(celula_brilho + 5.5)) * 0.35;
+	vec3 cor_do_sol = vec3(1.0, 0.97, 0.88);
+	agua += cor_do_sol * (caminho * 0.9 + faisca * onde_brilha * 2.6) * brilho_do_sol * (1.0 - noite) * smoothstep(-0.05, 0.1, sol.y);
 
 	float casco = length((trecho - vec2(-0.85, 0.0)) / vec2(10.65, 4.30));
 	float variacao_do_casco = (ruido(trecho * 0.48 + vec2(0.29, -0.10) * t) - 0.5) * 0.085;
@@ -93,7 +163,7 @@ void fragment() {
 	float manchas = smoothstep(0.32, 0.77, ruido(mundo * 0.85 + vec2(0.39, -0.16) * t));
 	vec2 reflexos_em_movimento = mundo * 0.31 + vec2(0.13, -0.12) * t;
 	float mascara_de_luz = smoothstep(0.40, 0.76, ruido(reflexos_em_movimento));
-	agua = mix(agua, espuma.rgb, smoothstep(0.21, 0.78, especular) * mascara_de_luz * detalhe_visivel * 0.47);
+	agua = mix(agua, espuma.rgb, smoothstep(0.21, 0.78, especular) * mascara_de_luz * detalhe_visivel * 0.25);
 	// Rastro: espuma que se abre atrás da popa (+X) conforme a velocidade.
 	float atras = trecho.x - 17.0;
 	float abertura = 2.6 + max(atras, 0.0) * 0.16;

@@ -53,6 +53,10 @@ O nó **PinturaAnime** aplica sombras em faixas sobre as cores e texturas
 importadas do navio e do jardim. `tinta_anime.gdshader` controla as bandas
 da luz e a linha sutil do casco e das velas.
 O material do mar combina ondas de direções diferentes, reflexos suaves e espuma irregular junto ao casco.
+A cor vai do turquesa perto do navio ao azul profundo no horizonte, com manchas
+aleatórias de verde-água e de azul escuro, rede de luz branca, cristas brancas
+e o caminho de sol com cintilações. Em `agua.gdshader`, ajuste `contraste`,
+`brilho_da_rede`, `cristas_brancas` e `brilho_do_sol`.
 
 O céu usa um panorama de nuvens com sombras azuladas e um horizonte luminoso.
 Para ajustar as cores ou girar o panorama, selecione **Ambiente** e abra

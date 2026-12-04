@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/foosha/vila.glb" id="1_vila"]
 [ext_resource type="Script" path="res://foosha_village.gd" id="2_foosha"]
@@ -9,6 +9,12 @@
 [ext_resource type="Shader" path="res://assets/foosha/solo_foosha.gdshader" id="7_solo"]
 [ext_resource type="Shader" path="res://ceu_anime.gdshader" id="11_ceu"]
 [ext_resource type="Texture2D" path="res://assets/ceu/nuvens-panorama.png" id="13_nuvens"]
+
+[ext_resource type="PackedScene" path="res://assets/luffy-novo.glb" id="14_luffy"]
+[ext_resource type="Script" path="res://avatar_luffy.gd" id="15_avatar"]
+
+[sub_resource type="SphereShape3D" id="SphereShape_camera"]
+radius = 0.23
 
 [sub_resource type="ShaderMaterial" id="SkyMaterial_costa"]
 shader = ExtResource("11_ceu")
@@ -70,6 +76,7 @@ rotation_degrees = Vector3(0, 180, 0)
 collision_layer = 4
 collision_mask = 1
 script = ExtResource("3_passeio")
+velocidade = 1.4
 
 [node name="Corpo" type="CollisionShape3D" parent="Visitante"]
 position = Vector3(0, 0.865, 0)
@@ -77,10 +84,28 @@ shape = SubResource("CapsuleShape_aventureiro")
 
 [node name="Olhos" type="Camera3D" parent="Visitante"]
 position = Vector3(0, 1.59, 0)
-current = true
+current = false
 fov = 72.0
 near = 0.06
 far = 1100.0
+
+[node name="BracoCamera" type="SpringArm3D" parent="Visitante/Olhos"]
+rotation_degrees = Vector3(-9, 0, 0)
+shape = SubResource("SphereShape_camera")
+spring_length = 3.45
+margin = 0.22
+
+[node name="CameraFoosha" type="Camera3D" parent="Visitante/Olhos/BracoCamera"]
+current = true
+fov = 63.0
+near = 0.06
+far = 1100.0
+
+[node name="Avatar" type="Node3D" parent="Visitante"]
+rotation_degrees = Vector3(0, 180, 0)
+script = ExtResource("15_avatar")
+
+[node name="Luffy" parent="Visitante/Avatar" instance=ExtResource("14_luffy")]
 
 [node name="Interface" type="CanvasLayer" parent="."]
 

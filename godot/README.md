@@ -71,3 +71,13 @@ o mapa diretamente. O arquivo [foosha-village.blend](../blender/foosha-village.b
 contém o cenário por coleções e duas câmeras, uma na estrada e outra sobre o porto.
 O exportador [gerar_foosha.py](../tools/blender/gerar_foosha.py) recria o cenário
 a partir do código e gera o GLB usado pelo Godot.
+
+### Luffy em Foosha Village
+
+Na vila, **WASD** move o Luffy e o **mouse** controla a câmera em terceira
+pessoa. A caminhada e o repouso alternam durante o passeio.
+
+O [GLB do Luffy](assets/luffy-novo.glb) inclui o rig Mixamo de 65 ossos, os
+sete clipes do modelo recebido, as ações adaptadas e os alvos para piscada,
+boca e respiração. A [cena editável](../blender/luffy-novo.blend) contém
+o rig, as texturas empacotadas e as ações para edição no Blender.

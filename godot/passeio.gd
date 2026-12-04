@@ -1,8 +1,9 @@
 extends CharacterBody3D
 
-const VELOCIDADE := 3.25
 const ALCANCE := 2.7
 const SENSIBILIDADE := 0.0022
+
+@export var velocidade := 3.25
 
 @onready var olhos: Camera3D = $Olhos
 @onready var dica: Label = $"../Interface/Mira/Dica"
@@ -57,8 +58,8 @@ func _physics_process(delta: float) -> void:
 
 func _mover(entrada: Vector2, delta: float) -> void:
 	var rumo := transform.basis * Vector3(entrada.x, 0, entrada.y)
-	velocity.x = rumo.x * VELOCIDADE
-	velocity.z = rumo.z * VELOCIDADE
+	velocity.x = rumo.x * velocidade
+	velocity.z = rumo.z * velocidade
 	if not is_on_floor():
 		velocity.y -= 18.0 * delta
 	move_and_slide()

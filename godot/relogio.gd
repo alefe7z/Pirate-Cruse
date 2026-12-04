@@ -21,6 +21,7 @@ var mare := 0.0
 @export var amplitude_da_mare := 0.9
 ## Estado do mar: 0.55 (calmaria) até 1.7 (mar agitado), muda devagar ao acaso.
 var agitacao := 1.0
+var tempo_do_mar := 0.0
 var _ruido_do_mar := FastNoiseLite.new()
 
 const AZIMUTE := deg_to_rad(-42.0)
@@ -66,7 +67,9 @@ func _process(delta: float) -> void:
 	# Um dia de jogo percorre alguns "climas" do mar.
 	var dias := Time.get_ticks_msec() / 1000.0 / (minutos_por_dia * 60.0) + hora / 24.0
 	agitacao = clampf(1.05 + _ruido_do_mar.get_noise_1d(dias * 6.0) * 1.1, 0.55, 1.7)
+	tempo_do_mar = fmod(tempo_do_mar + delta, 3600.0)
 	RenderingServer.global_shader_parameter_set("agitacao", agitacao)
+	RenderingServer.global_shader_parameter_set("tempo_do_mar", tempo_do_mar)
 	if _cena:
 		var mar := _cena.get_node_or_null("Mar") as Node3D
 		if mar and _cena.name != "NavioInterativo":

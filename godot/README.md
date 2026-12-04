@@ -77,8 +77,10 @@ assumir o leme. A passarela é recolhida assim que o navio começa a andar.
 - **Foosha Village** é uma ilha a cerca de 400 m à frente da proa. O painel
   mostra a distância. Chegando ao cais da vila, reduza a vela e pressione
   **F** para desembarcar. Na volta, o navio continua ancorado na ilha.
-- O navio balança com as ondas (arfagem, rolagem e subida) e aderna nas
-  curvas. Quem está no convés acompanha o movimento.
+- O mar tem um marulho de ondas longas (função `marulho()` em `agua.gdshader`).
+  O navio mede essas ondas na proa, na popa e nas bordas (`altura_do_marulho()`
+  em `navegacao.gd`) e sobe, desce e balança junto com elas, aderna nas
+  curvas e levanta borrifos na proa e nas laterais quando corre ou mergulha. Quem está no convés acompanha o movimento.
 
 O navio fica na origem da cena e o mundo se move ao redor dele.
 `navegacao.gd` desloca o mar (`origem_mar` e `rumo_mar` em `agua.gdshader`),

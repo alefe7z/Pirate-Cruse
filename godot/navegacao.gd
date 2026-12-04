@@ -49,6 +49,12 @@ var _inicio_no_cais: Vector3
 var _balanco: Node3D
 var _tempo := 0.0
 var _adernar := 0.0
+var _onda_altura := 0.0
+var _onda_arfagem := 0.0
+var _onda_rolagem := 0.0
+var _altura_antes := 0.0
+var _respingo_proa: CPUParticles3D
+var _respingos_laterais: Array[CPUParticles3D] = []
 
 
 func _ready() -> void:
@@ -81,6 +87,7 @@ func _ready() -> void:
 		var parte := get_parent().get_node_or_null(nome)
 		if parte:
 			parte.reparent(_balanco)
+	_criar_respingos()
 	# Voltando de uma ilha: o navio continua ancorado onde ficou.
 	if not Relogio.navio.is_empty():
 		posicao = Relogio.navio["posicao"]
@@ -237,9 +244,24 @@ func _balancar(delta: float) -> void:
 	var ancorado := posicao.length() < 0.5 and absf(rumo) < 0.01
 	var mar := (0.35 if ancorado else 1.0) * Relogio.agitacao
 	_adernar = lerpf(_adernar, -_leme * clampf(velocidade / 14.0, 0.0, 1.0) * 0.07, 1.0 - exp(-delta * 1.5))
-	var rolagem := (sin(_tempo * 0.83) * 0.032 + sin(_tempo * 1.37 + 1.1) * 0.014) * mar + _adernar
-	var arfagem := (sin(_tempo * 0.61 + 0.4) * 0.018 + sin(_tempo * 1.13 + 2.0) * 0.008) * mar
-	var altura := (sin(_tempo * 0.72) * 0.16 + sin(_tempo * 1.51 + 0.7) * 0.06) * mar
+	# O casco segue o marulho do shader, medido na proa, popa e bordas.
+	var proa := altura_do_marulho(_no_mundo(Vector2(-15.0, 0.0)))
+	var popa := altura_do_marulho(_no_mundo(Vector2(15.0, 0.0)))
+	var bombordo := altura_do_marulho(_no_mundo(Vector2(0.0, 5.5)))
+	var estibordo := altura_do_marulho(_no_mundo(Vector2(0.0, -5.5)))
+	var alvo_altura := (proa + popa + bombordo + estibordo) * 0.25 * 0.85
+	var alvo_arfagem := atan((popa - proa) / 30.0) * 0.8
+	var alvo_rolagem := -atan((bombordo - estibordo) / 11.0) * 0.8
+	var suave := 1.0 - exp(-delta * 2.5)
+	_onda_altura = lerpf(_onda_altura, alvo_altura, suave)
+	_onda_arfagem = lerpf(_onda_arfagem, alvo_arfagem, suave)
+	_onda_rolagem = lerpf(_onda_rolagem, alvo_rolagem, suave)
+	var rolagem := _onda_rolagem + (sin(_tempo * 1.37 + 1.1) * 0.010) * mar + _adernar
+	var arfagem := _onda_arfagem + (sin(_tempo * 1.13 + 2.0) * 0.005) * mar
+	var altura := _onda_altura * (0.4 if ancorado else 1.0) + sin(_tempo * 1.51 + 0.7) * 0.04 * mar
+	var descida := (altura - _altura_antes) / maxf(delta, 0.001)
+	_altura_antes = altura
+	_atualizar_respingos(descida)
 	var antes := _balanco.global_transform
 	var centro := Vector3(0.0, 2.0, 0.0)
 	var giro := Basis(Vector3.RIGHT, rolagem) * Basis(Vector3.BACK, arfagem)
@@ -259,3 +281,93 @@ func _desembarcar() -> void:
 	if no_leme:
 		_largar_leme()
 	get_tree().change_scene_to_file(VILA)
+
+
+## Mesma fórmula de marulho() em agua.gdshader.
+func altura_do_marulho(p: Vector2) -> float:
+	var a := Relogio.agitacao
+	var t := Relogio.tempo_do_mar
+	return sin(p.dot(Vector2(0.082, 0.046)) - 0.86 * t) * 0.42 * a \
+		+ sin(p.dot(Vector2(-0.051, 0.097)) - 0.73 * t + 1.7) * 0.24 * a \
+		+ sin(p.dot(Vector2(0.140, -0.060)) - 1.12 * t + 4.1) * 0.13 * a
+
+
+## Ponto do referencial do navio (x, z) no mundo, como para_o_mundo() do shader.
+func _no_mundo(local: Vector2) -> Vector2:
+	var c := cos(rumo)
+	var s := sin(rumo)
+	return Vector2(local.x * c + local.y * s, -local.x * s + local.y * c) + posicao
+
+
+func _criar_respingos() -> void:
+	var gota := GradientTexture2D.new()
+	gota.fill = GradientTexture2D.FILL_RADIAL
+	gota.fill_from = Vector2(0.5, 0.5)
+	gota.fill_to = Vector2(1.0, 0.5)
+	var degrade := Gradient.new()
+	degrade.set_color(0, Color(1, 1, 1, 1))
+	degrade.set_color(1, Color(1, 1, 1, 0))
+	gota.gradient = degrade
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.vertex_color_use_as_albedo = true
+	material.albedo_texture = gota
+	var quadro := QuadMesh.new()
+	quadro.size = Vector2(0.8, 0.8)
+	quadro.material = material
+	var sumir := Gradient.new()
+	sumir.set_color(0, Color(0.95, 0.99, 1.0, 0.95))
+	sumir.set_color(1, Color(0.85, 0.95, 1.0, 0.0))
+	var curva := Curve.new()
+	curva.add_point(Vector2(0, 0.5))
+	curva.add_point(Vector2(0.3, 1.0))
+	curva.add_point(Vector2(1, 1.6))
+
+	_respingo_proa = _novo_respingo(quadro, sumir, curva, Vector3(-17.2, 1.2, 0.0), Vector3(-0.6, 1.0, 0.0), 420)
+	_respingo_proa.emission_box_extents = Vector3(0.8, 0.2, 2.2)
+	for lado in [-1.0, 1.0]:
+		var r := _novo_respingo(quadro, sumir, curva, Vector3(-9.0, 0.8, 4.6 * lado), Vector3(0.3, 0.8, 0.9 * lado), 120)
+		r.emission_box_extents = Vector3(7.0, 0.1, 0.3)
+		r.initial_velocity_min = 1.5
+		r.initial_velocity_max = 4.0
+		_respingos_laterais.append(r)
+
+
+func _novo_respingo(quadro: Mesh, sumir: Gradient, curva: Curve, onde: Vector3, para: Vector3, quantidade: int) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.mesh = quadro
+	p.amount = quantidade
+	p.lifetime = 1.3
+	p.emitting = false
+	p.local_coords = false
+	p.position = onde
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.direction = para.normalized()
+	p.spread = 28.0
+	p.gravity = Vector3(0, -9.8, 0)
+	p.initial_velocity_min = 3.0
+	p.initial_velocity_max = 8.0
+	p.damping_min = 0.4
+	p.damping_max = 1.2
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.8
+	p.scale_amount_curve = curva
+	p.color_ramp = sumir
+	_balanco.add_child(p)
+	return p
+
+
+## A proa levanta borrifos quando corta a água rápido ou mergulha numa onda.
+func _atualizar_respingos(descida: float) -> void:
+	if _respingo_proa == null:
+		return
+	var rapidez := clampf(velocidade / 14.0, 0.0, 1.0)
+	var mergulho := clampf(-descida * 1.5 - _onda_arfagem * 8.0, 0.0, 1.0)
+	var forca := clampf(rapidez * 0.8 + mergulho * 0.7 * Relogio.agitacao, 0.0, 1.4)
+	_respingo_proa.emitting = forca > 0.12
+	_respingo_proa.initial_velocity_min = 2.0 + 4.0 * forca
+	_respingo_proa.initial_velocity_max = 4.0 + 7.0 * forca
+	for r in _respingos_laterais:
+		r.emitting = rapidez > 0.25

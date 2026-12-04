@@ -21,6 +21,7 @@ uniform float rastro : hint_range(0.0, 1.0) = 0.0;
 
 global uniform vec4 luz_do_dia;
 global uniform float agitacao;
+global uniform float tempo_do_mar;
 global uniform float noite;
 global uniform vec3 direcao_da_luz;
 global uniform vec3 direcao_da_lua;
@@ -72,6 +73,16 @@ vec3 onda(vec2 p, vec2 direcao, float amplitude, float fase) {
 	return vec3(sin(argumento), cos(argumento) * direcao) * amplitude;
 }
 
+// Marulho: ondas longas e regulares. A mesma fórmula está em navegacao.gd
+// (altura_do_marulho) para o navio subir e descer junto com elas.
+vec3 marulho(vec2 p) {
+	float a = agitacao;
+	vec3 m1 = onda(p, vec2(0.082, 0.046), 0.42 * a, -0.86 * tempo_do_mar);
+	vec3 m2 = onda(p, vec2(-0.051, 0.097), 0.24 * a, -0.73 * tempo_do_mar + 1.7);
+	vec3 m3 = onda(p, vec2(0.140, -0.060), 0.13 * a, -1.12 * tempo_do_mar + 4.1);
+	return m1 + m2 + m3;
+}
+
 vec3 corpo_das_ondas(vec2 p, float t) {
 	float corrente = ruido(p * 0.061 + vec2(0.023, -0.028) * t);
 	float cruzada = ruido(p.yx * 0.092 + vec2(11.7, 3.3) + vec2(-0.028, 0.019) * t);
@@ -80,13 +91,13 @@ vec3 corpo_das_ondas(vec2 p, float t) {
 	vec3 lateral = onda(p, vec2(-0.83, 0.34), 0.135, cruzada * 6.5 - 1.94 * t);
 	vec3 curta = onda(p, vec2(1.18, 0.25), 0.078, corrente * -5.7 + cruzada * 3.2 + 2.83 * t);
 	vec3 miuda = onda(p, vec2(-0.41, -1.46), 0.050, cruzada * 6.4 - 3.19 * t);
-	return (longa + lateral + curta + miuda) * grupo * intensidade_ondas * agitacao;
+	return (longa + lateral + curta + miuda) * grupo * intensidade_ondas * agitacao + marulho(p);
 }
 
 void vertex() {
 	trecho = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	mundo = para_o_mundo(trecho);
-	float suporte_da_malha = 1.0 - smoothstep(65.0, 125.0, length(trecho));
+	float suporte_da_malha = 1.0 - smoothstep(90.0, 220.0, length(trecho));
 	VERTEX.y += corpo_das_ondas(mundo, TIME * velocidade_ondas).x * suporte_da_malha;
 }
 

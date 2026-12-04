@@ -63,3 +63,7 @@ agitacao={
 "type": "float",
 "value": 1.0
 }
+tempo_do_mar={
+"type": "float",
+"value": 0.0
+}

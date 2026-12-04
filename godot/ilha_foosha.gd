@@ -33,6 +33,7 @@ func _ready() -> void:
 		malha.material_override = pintura
 		malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		malha.visibility_range_end = 2600.0
+	_contornar(pintura)
 	var relva := vila.get_node_or_null("RelvaComVento") as MeshInstance3D
 	if relva:
 		var material_relva := ShaderMaterial.new()
@@ -59,6 +60,15 @@ func _process(delta: float) -> void:
 
 func _pintura_do_terreno(base: Material) -> ShaderMaterial:
 	var pintura := base.duplicate() as ShaderMaterial
+	pintura.next_pass = null
 	pintura.set_shader_parameter("e_terreno", true)
 	pintura.set_shader_parameter("textura_grama", preload("res://assets/foosha/grama.png"))
 	return pintura
+
+
+## Contorno anime nas casas, cais e pedras (o terreno tira o next_pass).
+func _contornar(pintura: Material) -> void:
+	if pintura.next_pass == null:
+		var contorno := ShaderMaterial.new()
+		contorno.shader = preload("res://assets/foosha/contorno.gdshader")
+		pintura.next_pass = contorno

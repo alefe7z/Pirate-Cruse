@@ -158,3 +158,9 @@ janelas e os lampiões de Foosha Village acendem à noite (grupo `acende_a_noite
 - **Faíscas** (`limiar_faiscas`, `intensidade_faiscas`): pontinhos duros de sol por micro-ondulação.
 
 Terreno (`solo_foosha.gdshader`): a borda entre areia e grama é um corte anime com tufos (`corte_grama`, `ruido_tufos`), sem degradê borrado.
+
+## Visual toon da vila
+
+- `solo_foosha.gdshader`: sombra azul-arroxeada em faixa dura (`tom_da_sombra`, `limiar_da_sombra`), variação de tom no mundo contra repetição (`variacao_de_cor`) e luz de borda (`luz_de_borda`).
+- `contorno.gdshader`: contorno anime (casco invertido) nas casas, cais e pedras, como next_pass; o terreno fica sem contorno.
+- `Relogio`: saturação 1.1 de dia e contraste 1.06 no Environment.

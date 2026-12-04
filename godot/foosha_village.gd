@@ -11,6 +11,7 @@ const RELVA := preload("res://assets/foosha/relva.gdshader")
 func _ready() -> void:
 	for modelo in mapa.find_children("*", "MeshInstance3D", true, false):
 		(modelo as MeshInstance3D).material_override = pintura_da_vila
+	_contornar(pintura_da_vila)
 	var terreno := mapa.get_node("Terreno") as MeshInstance3D
 	terreno.material_override = _pintura_do_terreno(pintura_da_vila)
 	terreno.create_trimesh_collision()
@@ -43,6 +44,15 @@ func _process(delta: float) -> void:
 
 func _pintura_do_terreno(base: Material) -> ShaderMaterial:
 	var pintura := base.duplicate() as ShaderMaterial
+	pintura.next_pass = null
 	pintura.set_shader_parameter("e_terreno", true)
 	pintura.set_shader_parameter("textura_grama", preload("res://assets/foosha/grama.png"))
 	return pintura
+
+
+## Contorno anime nas casas, cais e pedras (o terreno tira o next_pass).
+func _contornar(pintura: Material) -> void:
+	if pintura.next_pass == null:
+		var contorno := ShaderMaterial.new()
+		contorno.shader = preload("res://assets/foosha/contorno.gdshader")
+		pintura.next_pass = contorno

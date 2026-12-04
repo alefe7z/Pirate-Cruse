@@ -143,9 +143,12 @@ func _aplicar() -> void:
 		_ambiente.ambient_light_color = ambiente_noite.lerp(ambiente_dia, dia).lerp(Color(0.86, 0.62, 0.55), crepusculo * 0.5)
 		_ambiente.ambient_light_energy = lerpf(0.36, 0.51, dia)
 		_ambiente.fog_light_color = Color(0.07, 0.10, 0.20).lerp(Color(0.64, 0.75, 0.78), dia).lerp(Color(0.92, 0.62, 0.50), crepusculo * 0.6)
+		_ambiente.adjustment_enabled = true
+		_ambiente.adjustment_saturation = lerpf(1.0, 1.1, dia)
+		_ambiente.adjustment_contrast = 1.06
 		_ambiente.glow_enabled = true
 		_ambiente.glow_intensity = lerpf(0.35, 1.1, noite)
-		_ambiente.glow_bloom = lerpf(0.0, 0.08, noite)
+		_ambiente.glow_bloom = lerpf(0.04, 0.08, noite)
 		_ambiente.glow_hdr_threshold = lerpf(1.2, 0.85, noite)
 
 	var acesas := noite > 0.35

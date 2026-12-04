@@ -1,0 +1,282 @@
+[gd_scene load_steps=23 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/navio.glb" id="1_navio"]
+[ext_resource type="Script" path="res://passeio.gd" id="2_passeio"]
+[ext_resource type="Script" path="res://porta.gd" id="3_porta"]
+[ext_resource type="Shader" path="res://agua.gdshader" id="4_mar"]
+[ext_resource type="Script" path="res://vento.gd" id="5_vento"]
+[ext_resource type="PackedScene" path="res://assets/jardim.glb" id="6_jardim"]
+
+[ext_resource type="Script" path="res://fundo_marinho.gd" id="7_fundo"]
+[ext_resource type="Shader" path="res://fundo_marinho.gdshader" id="8_sedimentos"]
+[ext_resource type="Script" path="res://observacao_submarina.gd" id="9_observacao"]
+
+[ext_resource type="Script" path="res://estilo_anime.gd" id="10_estilo"]
+
+[ext_resource type="Shader" path="res://ceu_anime.gdshader" id="11_ceu"]
+
+[ext_resource type="Script" path="res://superficie_mar.gd" id="12_mar_malha"]
+
+[sub_resource type="ShaderMaterial" id="Material_fundo"]
+shader = ExtResource("8_sedimentos")
+
+[sub_resource type="Environment" id="Environment_agua"]
+background_mode = 1
+background_color = Color(0.04, 0.16, 0.265, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.25, 0.64, 0.78, 1)
+ambient_light_energy = 0.58
+tonemap_mode = 2
+fog_enabled = true
+fog_light_color = Color(0.04, 0.17, 0.27, 1)
+fog_light_energy = 1.03
+fog_density = 0.034
+fog_sky_affect = 0.05
+
+[sub_resource type="ShaderMaterial" id="SkyMaterial_costa"]
+shader = ExtResource("11_ceu")
+[sub_resource type="Sky" id="Sky_costa"]
+sky_material = SubResource("SkyMaterial_costa")
+
+[sub_resource type="Environment" id="Environment_luz"]
+background_mode = 2
+sky = SubResource("Sky_costa")
+ambient_light_source = 2
+ambient_light_color = Color(0.72, 0.80, 0.86, 1)
+ambient_light_energy = 0.51
+reflected_light_source = 2
+tonemap_mode = 2
+tonemap_exposure = 0.97
+fog_enabled = true
+fog_light_color = Color(0.64, 0.75, 0.78, 1)
+fog_density = 0.002
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_mar"]
+shader = ExtResource("4_mar")
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape_aventureiro"]
+radius = 0.28
+height = 1.73
+
+[sub_resource type="BoxShape3D" id="BoxShape_cabine"]
+size = Vector3(0.6, 2.12, 1.9)
+
+[sub_resource type="BoxShape3D" id="BoxShape_deposito"]
+size = Vector3(0.6, 2.12, 1.28)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_controles"]
+content_margin_left = 15.0
+content_margin_top = 8.0
+content_margin_right = 15.0
+content_margin_bottom = 8.0
+bg_color = Color(0.038, 0.090, 0.115, 0.86)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[node name="NavioInterativo" type="Node3D"]
+
+[node name="Ambiente" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_luz")
+
+[node name="Sol" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-48, -42, 0)
+light_color = Color(1, 0.91, 0.76, 1)
+light_energy = 1.24
+shadow_enabled = true
+shadow_bias = 0.12
+shadow_normal_bias = 1.25
+directional_shadow_max_distance = 70.0
+
+[node name="Mar" type="MeshInstance3D" parent="."]
+script = ExtResource("12_mar_malha")
+material_do_mar = SubResource("ShaderMaterial_mar")
+cast_shadow = 0
+
+[node name="FundoDoOceano" type="MeshInstance3D" parent="."]
+script = ExtResource("7_fundo")
+material_do_fundo = SubResource("Material_fundo")
+cast_shadow = 0
+
+[node name="Modelo" parent="." instance=ExtResource("1_navio")]
+
+[node name="JardimDoConves" parent="." instance=ExtResource("6_jardim")]
+
+[node name="VentoDasVelas" type="Node3D" parent="."]
+script = ExtResource("5_vento")
+
+[node name="PinturaAnime" type="Node" parent="."]
+script = ExtResource("10_estilo")
+
+[node name="LuzDaCabine" type="OmniLight3D" parent="."]
+position = Vector3(7.64, 6.64, 0.98)
+light_color = Color(1, 0.72, 0.44, 1)
+light_energy = 1.52
+omni_range = 4.6
+omni_attenuation = 1.25
+shadow_enabled = true
+shadow_bias = 0.035
+
+[node name="LuzDoDeposito" type="OmniLight3D" parent="."]
+position = Vector3(10.58, 6.73, -1.96)
+light_color = Color(1, 0.67, 0.36, 1)
+light_energy = 1.4
+omni_range = 3.1
+omni_attenuation = 1.1
+shadow_enabled = true
+
+[node name="PortaCabine" type="Node3D" parent="."]
+position = Vector3(5.5965, 5.25, 0)
+script = ExtResource("3_porta")
+nome_da_porta = "a cabine"
+dobradicas = Array[NodePath]([NodePath("../Modelo/PortaEsquerda"), NodePath("../Modelo/PortaDireita")])
+larguras = PackedFloat32Array(0.815, 0.815)
+angulos = PackedFloat32Array(-98, 98)
+
+[node name="Alvo" type="Area3D" parent="PortaCabine"]
+position = Vector3(0, 1.02, 0)
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+
+[node name="Limite" type="CollisionShape3D" parent="PortaCabine/Alvo"]
+shape = SubResource("BoxShape_cabine")
+
+[node name="PortaDeposito" type="Node3D" parent="."]
+position = Vector3(8.951, 5.25, -0.195)
+script = ExtResource("3_porta")
+nome_da_porta = "o depósito"
+dobradicas = Array[NodePath]([NodePath("../Modelo/PortaDeposito")])
+larguras = PackedFloat32Array(1.052)
+angulos = PackedFloat32Array(-96)
+
+[node name="Alvo" type="Area3D" parent="PortaDeposito"]
+position = Vector3(0, 1.02, 0)
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+
+[node name="Limite" type="CollisionShape3D" parent="PortaDeposito/Alvo"]
+shape = SubResource("BoxShape_deposito")
+
+[node name="Visitante" type="CharacterBody3D" parent="."]
+position = Vector3(4.674, 5.28, -13.12)
+rotation_degrees = Vector3(0, 180, 0)
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("2_passeio")
+
+[node name="Corpo" type="CollisionShape3D" parent="Visitante"]
+position = Vector3(0, 0.865, 0)
+shape = SubResource("CapsuleShape_aventureiro")
+
+[node name="Olhos" type="Camera3D" parent="Visitante"]
+position = Vector3(0, 1.59, 0)
+current = true
+fov = 72.0
+near = 0.06
+far = 1100.0
+
+[node name="Interface" type="CanvasLayer" parent="."]
+
+[node name="Mira" type="Control" parent="Interface"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Centro" type="Label" parent="Interface/Mira"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -8.0
+offset_top = -11.0
+offset_right = 8.0
+offset_bottom = 11.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.94, 0.81, 0.95)
+theme_override_colors/font_shadow_color = Color(0.02, 0.04, 0.05, 1)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+text = "+"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Dica" type="Label" parent="Interface/Mira"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -230.0
+offset_top = 35.0
+offset_right = 230.0
+offset_bottom = 72.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.94, 0.76, 1)
+theme_override_colors/font_outline_color = Color(0.025, 0.04, 0.05, 1)
+theme_override_constants/outline_size = 9
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+
+[node name="Rodape" type="MarginContainer" parent="Interface"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 22.0
+offset_top = -61.0
+offset_right = 22.0
+offset_bottom = -24.0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Painel" type="PanelContainer" parent="Interface/Rodape"]
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_controles")
+
+[node name="Controles" type="Label" parent="Interface/Rodape/Painel"]
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.94, 0.96, 0.94, 1)
+theme_override_font_sizes/font_size = 15
+text = "WASD  Andar   ·   Mouse  Olhar   ·   E  Abrir / fechar   ·   R  Voltar ao cais   ·   Esc  Liberar mouse   ·   V  Vista submersa"
+
+
+[node name="ObservacaoSubmarina" type="Node3D" parent="."]
+script = ExtResource("9_observacao")
+
+[node name="Camera" type="Camera3D" parent="ObservacaoSubmarina"]
+environment = SubResource("Environment_agua")
+fov = 76.0
+near = 0.15
+far = 460.0
+
+[node name="Luz" type="OmniLight3D" parent="ObservacaoSubmarina/Camera"]
+visible = false
+light_color = Color(0.61, 0.85, 0.92, 1)
+light_energy = 1.85
+omni_range = 26.0
+omni_attenuation = 1.8
+
+[node name="Painel" type="CanvasLayer" parent="ObservacaoSubmarina"]
+visible = false
+
+[node name="Margem" type="PanelContainer" parent="ObservacaoSubmarina/Painel"]
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 455.0
+offset_bottom = 56.0
+theme_override_styles/panel = SubResource("StyleBox_controles")
+mouse_filter = 2
+
+[node name="Texto" type="Label" parent="ObservacaoSubmarina/Painel/Margem"]
+theme_override_colors/font_color = Color(0.88, 0.96, 0.99, 1)
+theme_override_font_sizes/font_size = 16
+mouse_filter = 2

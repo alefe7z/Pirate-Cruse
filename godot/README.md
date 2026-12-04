@@ -1,0 +1,55 @@
+# Navio interativo · pintura de referência
+
+## Testar no Godot 4
+
+Importe `project.godot` e pressione **F5**. O passeio começa no cais.
+Atravesse a passarela, vire à direita no convés e aponte para a porta
+dupla da cabine. Pressione **E** para abrir e entre. A segunda porta,
+no fundo da cabine, dá acesso ao depósito.
+
+- **WASD** ou setas para andar e **mouse** para olhar.
+- **E** para abrir ou fechar a porta em foco. Afaste-se da passagem para fechar.
+- **R** para voltar ao cais. **Esc** libera o mouse e um clique retoma o passeio.
+
+A cena independente de teste mantém o navio ancorado. O modelo está em
+`assets/navio.glb`, com colisões simplificadas para as áreas percorríveis.
+Em `navio_interativo.tscn`, os nós `PortaCabine` e `PortaDeposito` controlam as dobradiças.
+
+## Editar no Blender
+
+O arquivo `navio-pintado.blend`, entregue à parte, contém o casco recortado,
+a cabine, o depósito, a passarela e os pivôs das três folhas de porta.
+Na coleção **03 Portas com dobradiças**, selecione uma dobradiça e gire no eixo Z.
+O quadro **1** mostra as portas fechadas e o quadro **30** mostra as portas abertas.
+
+## Velas ao vento
+
+No Godot, selecione **VentoDasVelas** para editar o vetor `vento_mundo`,
+a intensidade e a velocidade das rajadas. O vetor usa as coordenadas do mundo.
+A intensidade zero deixa o pano em repouso. No Blender, as propriedades
+personalizadas da cena **Força do vento**, **Velocidade das rajadas** e
+**Direção do vento** controlam a mesma deformação. Pressione **Espaço** na
+linha do tempo para ver as velas reagirem.
+
+## Jardim do convés
+
+Atravesse a passarela e desça a escada lateral do convés superior.
+No gramado central, as folhas têm volume próprio e as jardineiras
+possuem colisão. O corredor entre elas liga as escadas à área do
+mastro. O terraço acima da cabine tem mais duas tangerineiras.
+Selecione **JardimDoConves** para localizar o modelo do jardim na cena.
+
+## Observação submarina
+
+No passeio pelo navio, pressione **V** para ativar a câmera submersa.
+Use a roda do mouse para subir ou descer ao longo do talude. **V** ou
+**Esc** retorna ao navio. A câmera chega a **94 m** de profundidade,
+com o fundo a **100 m** no trecho mais profundo. A observação muda a
+câmera; o personagem fica no local onde estava no convés.
+
+## Estilo anime
+
+O nó **PinturaAnime** aplica sombras em faixas sobre as cores e texturas
+importadas do navio e do jardim. `tinta_anime.gdshader` controla as bandas
+da luz e a linha sutil do casco e das velas.
+O material do mar combina ondas de direções diferentes, reflexos suaves e espuma irregular junto ao casco.

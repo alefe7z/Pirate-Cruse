@@ -1,0 +1,82 @@
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never;
+
+uniform vec4 agua_rasa : source_color = vec4(0.14, 0.62, 0.67, 1.0);
+uniform vec4 agua_profunda : source_color = vec4(0.065, 0.29, 0.51, 1.0);
+uniform vec4 reflexo_claro : source_color = vec4(0.53, 0.74, 0.88, 1.0);
+uniform vec4 espuma : source_color = vec4(0.85, 0.95, 0.97, 1.0);
+uniform float intensidade_ondas : hint_range(0.0, 1.6, 0.01) = 1.0;
+uniform float velocidade_ondas : hint_range(0.0, 2.0, 0.01) = 1.0;
+
+varying vec2 trecho;
+
+float amostra(vec2 celula) {
+	vec3 p = fract(celula.xyx * 0.1031);
+	p += dot(p, p.yzx + 33.33);
+	return fract((p.x + p.y) * p.z);
+}
+
+float ruido(vec2 p) {
+	vec2 c = floor(p);
+	vec2 f = fract(p);
+	vec2 s = f * f * (3.0 - 2.0 * f);
+	float a = mix(amostra(c), amostra(c + vec2(1.0, 0.0)), s.x);
+	float b = mix(amostra(c + vec2(0.0, 1.0)), amostra(c + vec2(1.0)), s.x);
+	return mix(a, b, s.y);
+}
+
+// Height and local slopes of each wave group, in metres.
+vec3 onda(vec2 p, vec2 direcao, float amplitude, float fase) {
+	float argumento = dot(p, direcao) + fase;
+	return vec3(sin(argumento), cos(argumento) * direcao) * amplitude;
+}
+
+vec3 corpo_das_ondas(vec2 p, float t) {
+	float corrente = ruido(p * 0.061 + vec2(0.023, -0.028) * t);
+	float cruzada = ruido(p.yx * 0.092 + vec2(11.7, 3.3) + vec2(-0.028, 0.019) * t);
+	float grupo = mix(0.46, 1.13, ruido(p * 0.028 - vec2(0.035, 0.020) * t));
+	vec3 longa = onda(p, vec2(0.37, 0.66), 0.22, corrente * 5.1 - 1.61 * t);
+	vec3 lateral = onda(p, vec2(-0.83, 0.34), 0.135, cruzada * 6.5 - 1.94 * t);
+	vec3 curta = onda(p, vec2(1.18, 0.25), 0.078, corrente * -5.7 + cruzada * 3.2 + 2.83 * t);
+	vec3 miuda = onda(p, vec2(-0.41, -1.46), 0.050, cruzada * 6.4 - 3.19 * t);
+	return (longa + lateral + curta + miuda) * grupo * intensidade_ondas;
+}
+
+void vertex() {
+	trecho = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	float suporte_da_malha = 1.0 - smoothstep(65.0, 125.0, length(trecho));
+	VERTEX.y += corpo_das_ondas(trecho, TIME * velocidade_ondas).x * suporte_da_malha;
+}
+
+void fragment() {
+	float t = TIME * velocidade_ondas;
+	vec3 ondulacao = corpo_das_ondas(trecho, t);
+	vec2 distancia_em_tela = max(abs(dFdx(trecho)), abs(dFdy(trecho)));
+	float detalhe_visivel = 1.0 - smoothstep(0.70, 4.0, length(distancia_em_tela));
+	float micro = ruido(trecho * 0.72 + vec2(-0.18, 0.19) * t);
+	vec2 ripa = vec2(sin(trecho.x * 1.95 + trecho.y * 2.34 + micro * 6.3 - t * 4.7),
+		cos(trecho.x * 3.06 - trecho.y * 1.48 + micro * 5.1 + t * 3.8));
+	vec2 inclinacao = ondulacao.yz + ripa * (0.031 * detalhe_visivel);
+	vec3 normal_agua = normalize(vec3(-inclinacao.x, 1.0, -inclinacao.y));
+
+	vec3 vista = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+	float horizonte = pow(1.0 - clamp(abs(dot(normal_agua, vista)), 0.0, 1.0), 3.65);
+	vec3 sol = normalize(vec3(-0.45, 0.74, 0.50));
+	float especular = pow(clamp(dot(normal_agua, normalize(sol + vista)), 0.0, 1.0), 19.0);
+	float horizonte_suave = smoothstep(0.10, 0.92, horizonte);
+	float prof = smoothstep(-97.0, 112.0, trecho.x + 0.22 * trecho.y);
+	vec3 agua = mix(agua_rasa.rgb, agua_profunda.rgb, prof);
+	float tom = 1.0 + ondulacao.x * 0.37 + (micro - 0.5) * 0.063;
+	agua = mix(agua * tom, reflexo_claro.rgb, horizonte_suave * 0.64);
+
+
+	float casco = length((trecho - vec2(-0.85, 0.0)) / vec2(10.65, 4.30));
+	float variacao_do_casco = (ruido(trecho * 0.48 + vec2(0.29, -0.10) * t) - 0.5) * 0.085;
+	float franja = 1.0 - smoothstep(0.012, 0.084, abs(casco - 1.0 + variacao_do_casco));
+	float manchas = smoothstep(0.32, 0.77, ruido(trecho * 0.85 + vec2(0.39, -0.16) * t));
+	vec2 reflexos_em_movimento = trecho * 0.31 + vec2(0.13, -0.12) * t;
+	float mascara_de_luz = smoothstep(0.40, 0.76, ruido(reflexos_em_movimento));
+	agua = mix(agua, espuma.rgb, smoothstep(0.21, 0.78, especular) * mascara_de_luz * detalhe_visivel * 0.47);
+	ALBEDO = mix(agua, espuma.rgb, franja * manchas * 0.52);
+	ALPHA = FRONT_FACING ? mix(0.93, 0.995, prof) : 0.57;
+}

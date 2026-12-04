@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/foosha/vila.glb" id="1_vila"]
 [ext_resource type="Script" path="res://foosha_village.gd" id="2_foosha"]
@@ -12,6 +12,7 @@
 
 [ext_resource type="PackedScene" path="res://assets/luffy-novo.glb" id="14_luffy"]
 [ext_resource type="Script" path="res://avatar_luffy.gd" id="15_avatar"]
+[ext_resource type="Script" path="res://arvores.gd" id="16_arvores"]
 
 [sub_resource type="SphereShape3D" id="SphereShape_camera"]
 radius = 0.23
@@ -64,6 +65,9 @@ shadow_bias = 0.11
 directional_shadow_max_distance = 145.0
 
 [node name="Vila" parent="." instance=ExtResource("1_vila")]
+
+[node name="Arvores" type="Node3D" parent="."]
+script = ExtResource("16_arvores")
 
 [node name="Mar" type="MeshInstance3D" parent="."]
 script = ExtResource("5_mar")

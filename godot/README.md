@@ -88,6 +88,13 @@ contém o cenário por coleções e duas câmeras, uma na estrada e outra sobre 
 O exportador [gerar_foosha.py](../tools/blender/gerar_foosha.py) recria o cenário
 a partir do código e gera o GLB usado pelo Godot.
 
+### Árvores
+
+As árvores da vila são geradas por [gerar_arvores.py](../tools/blender/gerar_arvores.py):
+tronco com raízes, galhos em três níveis, casca texturizada e copas de
+cartões com folhas recortadas. `arvores.gd` planta as quatro variações nas
+posições de `assets/foosha/arvores.json`, com colisão nos troncos.
+
 ### Luffy em Foosha Village
 
 Na vila, **WASD** move o Luffy e o **mouse** controla a câmera em terceira

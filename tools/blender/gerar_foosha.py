@@ -2,6 +2,7 @@
 
 Na raiz do projeto: blender -b --factory-startup -P tools/blender/gerar_foosha.py
 """
+import json
 import math
 import random
 from pathlib import Path
@@ -392,6 +393,7 @@ forest=Mesh()
 grass=Mesh()
 flowers=Mesh()
 rocks=Mesh()
+TREES=[]
 for i in range(300):
     x=rng.uniform(-77,77)
     y=rng.uniform(-65,76)
@@ -405,17 +407,13 @@ for i in range(300):
         continue
     size=rng.uniform(.67,1.36)
     z=height(x,y)-.16
-    forest.round(x,y,z,[(0,.36*size,.37*size),(2.9*size,.19*size,.19*size),(4.35*size,.11*size,.11*size)],
-                 7,"wood")
-    leaf=blend(color("leaf"),color("pine"),rng.uniform(0,.72))
-    forest.ball(x,y,z+4.2*size,1.92*size,1.78*size,2.0*size,leaf)
+    # As copas agora vêm de gerar_arvores.py; aqui só se registra onde plantar.
+    # Os sorteios abaixo seguem consumindo o rng para não mudar o resto da vila.
+    rng.uniform(0,.72)
     for j in range(11):
-        a=rng.uniform(0,math.tau)
-        r=rng.uniform(.96,1.64)*size
-        dz=rng.uniform(3.15,5.6)*size
-        key=blend(leaf,tint("8cbd53"),rng.uniform(0,.52))
-        forest.ball(x+math.cos(a)*r,y+math.sin(a)*r,z+dz,1.03*size,.97*size,1.12*size,key,7)
-forest.object("Bosques de folhosas",GARDEN)
+        rng.uniform(0,math.tau); rng.uniform(.96,1.64); rng.uniform(3.15,5.6); rng.uniform(0,.52)
+    TREES.append({"x":round(x,3),"y":round(z+.16,3),"z":round(-y,3),"tamanho":round(size,3)})
+(OUT/"arvores.json").write_text(json.dumps(TREES,indent=0))
 
 for i in range(13100):
     x=rng.uniform(-71,71)

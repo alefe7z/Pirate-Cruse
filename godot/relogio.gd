@@ -14,6 +14,8 @@ extends Node
 @export var aceleracao := 90.0
 ## Giro do mundo em torno do navio (definido pela navegação).
 var giro := 0.0
+## Estado do navio guardado ao desembarcar numa ilha (posição, rumo).
+var navio := {}
 
 const AZIMUTE := deg_to_rad(-42.0)
 const INCLINACAO := 0.42

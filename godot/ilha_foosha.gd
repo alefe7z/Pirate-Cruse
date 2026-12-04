@@ -1,0 +1,48 @@
+extends Node3D
+## Foosha Village vista do mar, na cena do navio.
+##
+## Usa o mesmo cenário (assets/foosha/vila.glb) e as mesmas árvores da cena
+## foosha_village.tscn. Fica dentro do nó Porto da navegação, ou seja, parada
+## no mundo enquanto o navio se move.
+
+const VILA := preload("res://assets/foosha/vila.glb")
+const PINTURA := preload("res://assets/foosha/solo_foosha.gdshader")
+const ARVORES := preload("res://arvores.gd")
+
+## Centro da ilha no mundo (x, z) e o giro que aponta o cais para o cais de partida.
+const CENTRO := Vector2(-420.0, 0.0)
+const GIRO := -PI * 0.5
+## O navio não chega mais perto do centro do que isto.
+const RAIO_DA_COSTA := 112.0
+## Onde o navio pode ancorar para desembarcar (ponta do cais da vila).
+const ANCORADOURO := Vector2(-300.0, 0.0)
+const RAIO_DO_ANCORADOURO := 32.0
+
+var _rotores: Array[Node3D] = []
+
+
+func _ready() -> void:
+	transform = Transform3D(Basis(Vector3.UP, GIRO), Vector3(CENTRO.x, 0.0, CENTRO.y))
+	var vila := VILA.instantiate() as Node3D
+	vila.name = "Vila"
+	add_child(vila)
+	var pintura := ShaderMaterial.new()
+	pintura.shader = PINTURA
+	for modelo in vila.find_children("*", "MeshInstance3D", true, false):
+		var malha := modelo as MeshInstance3D
+		malha.material_override = pintura
+		malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		malha.visibility_range_end = 2600.0
+	for indice in range(1, 6):
+		var rotor := vila.get_node_or_null("Rotor%02d" % indice) as Node3D
+		if rotor:
+			_rotores.append(rotor)
+	var arvores := Node3D.new()
+	arvores.name = "Arvores"
+	arvores.set_script(ARVORES)
+	add_child(arvores)
+
+
+func _process(delta: float) -> void:
+	for indice in _rotores.size():
+		_rotores[indice].rotate_object_local(Vector3.FORWARD, delta * (0.40 + 0.06 * indice))

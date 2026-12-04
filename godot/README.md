@@ -70,6 +70,11 @@ assumir o leme. A passarela é recolhida assim que o navio começa a andar.
 - **Mouse** gira a câmera e a **roda** aproxima ou afasta.
 - **E** larga o leme para andar pelo convés com o navio em movimento.
 - Perto do porto, pare o navio e pressione **F** para atracar.
+- **Foosha Village** é uma ilha a cerca de 400 m à frente da proa. O painel
+  mostra a distância. Chegando ao cais da vila, reduza a vela e pressione
+  **F** para desembarcar. Na volta, o navio continua ancorado na ilha.
+- O navio balança com as ondas (arfagem, rolagem e subida) e aderna nas
+  curvas. Quem está no convés acompanha o movimento.
 
 O navio fica na origem da cena e o mundo se move ao redor dele.
 `navegacao.gd` desloca o mar (`origem_mar` e `rumo_mar` em `agua.gdshader`),

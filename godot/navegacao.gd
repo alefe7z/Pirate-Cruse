@@ -12,6 +12,10 @@ const MESA := Vector3(7.45, 5.3, 2.1)
 const ALCANCE_DA_MESA := 2.2
 const GIRO_MAXIMO := 0.32  # rad/s com velocidade plena
 const RAIO_DO_PORTO := 40.0
+const ILHA := preload("res://ilha_foosha.gd")
+const VILA := "res://foosha_village.tscn"
+## Partes que balançam com o navio (o resto da cena fica no mundo).
+const PARTES_DO_NAVIO := ["Modelo", "JardimDoConves", "PortaCabine", "PortaDeposito", "LuzDaCabine", "LuzDoDeposito", "VentoDasVelas"]
 
 @export var mar_material: ShaderMaterial
 @export var ceu_material: ShaderMaterial
@@ -42,6 +46,9 @@ var _passarela: Array[Node3D] = []
 var _sol_base: Vector3
 var _vento_base: Vector3
 var _inicio_no_cais: Vector3
+var _balanco: Node3D
+var _tempo := 0.0
+var _adernar := 0.0
 
 
 func _ready() -> void:
@@ -62,6 +69,26 @@ func _ready() -> void:
 			filho.reparent(_porto)
 		elif n.contains("passarela") or n.begins_with("Passarela") or n.begins_with("Lateral da passarela"):
 			_passarela.append(filho)
+	var ilha := Node3D.new()
+	ilha.name = "IlhaFoosha"
+	ilha.set_script(ILHA)
+	_porto.add_child(ilha)
+	# Casco, convés, portas e luzes vão para um nó que balança com as ondas.
+	_balanco = Node3D.new()
+	_balanco.name = "Balanco"
+	get_parent().add_child(_balanco)
+	for nome in PARTES_DO_NAVIO:
+		var parte := get_parent().get_node_or_null(nome)
+		if parte:
+			parte.reparent(_balanco)
+	# Voltando de uma ilha: o navio continua ancorado onde ficou.
+	if not Relogio.navio.is_empty():
+		posicao = Relogio.navio["posicao"]
+		rumo = Relogio.navio["rumo"]
+		Relogio.navio = {}
+		_recolher_passarela(true)
+		pessoa.global_position = pessoa.inicio
+		_aplicar_mundo()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -82,6 +109,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("viajar") and not event.is_echo() and _no_porto() and velocidade < 0.5:
 		_atracar()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("viajar") and not event.is_echo() and _no_ancoradouro() and velocidade < 0.8:
+		get_viewport().set_input_as_handled()
+		_desembarcar()
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_orbita.x -= event.relative.x * 0.004
 		_orbita.y = clampf(_orbita.y + event.relative.y * 0.003, 0.05, 1.2)
@@ -100,6 +130,12 @@ func _physics_process(delta: float) -> void:
 	_leme = move_toward(_leme, entrada, delta * 1.5)
 	rumo = wrapf(rumo + _leme * GIRO_MAXIMO * clampf(velocidade / 6.0, 0.0, 1.0) * delta, -PI, PI)
 	posicao += Vector2(-cos(rumo), sin(rumo)) * velocidade * delta
+	# A costa da ilha segura o navio: ele desliza pela borda e perde força.
+	var da_ilha := posicao - ILHA.CENTRO
+	if da_ilha.length() < ILHA.RAIO_DA_COSTA:
+		posicao = ILHA.CENTRO + da_ilha.normalized() * ILHA.RAIO_DA_COSTA
+		velocidade *= 0.96
+	_balancar(delta)
 	if velocidade > 0.05 and _passarela[0].visible:
 		_recolher_passarela(true)
 	_aplicar_mundo()
@@ -115,6 +151,11 @@ func _process(_delta: float) -> void:
 		texto += "\nW/S velas  ·  A/D leme  ·  mouse e roda: câmera  ·  E largar o leme"
 		if _no_porto() and posicao.length() > 0.5:
 			texto += "\nPerto do porto: pare e pressione F para atracar"
+		elif _no_ancoradouro():
+			texto += "\nCais de Foosha Village: reduza a vela e pressione F para desembarcar"
+		else:
+			var falta := (ILHA.ANCORADOURO - posicao).length()
+			texto += "\nFoosha Village a %d m" % int(falta)
 		leitura.text = texto
 	elif _perto_da_mesa() and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and dica.text == "":
 		dica.text = "E  ·  Assumir o leme"
@@ -184,3 +225,36 @@ func _perto_da_mesa() -> bool:
 
 func _no_porto() -> bool:
 	return posicao.length() < RAIO_DO_PORTO
+
+
+## Arfagem, rolagem e afundamento seguindo ondas de períodos diferentes,
+## mais o adernar nas curvas. Quem está no convés acompanha o movimento.
+func _balancar(delta: float) -> void:
+	if _balanco == null:
+		return
+	_tempo += delta
+	var ancorado := posicao.length() < 0.5 and absf(rumo) < 0.01
+	var mar := 0.35 if ancorado else 1.0
+	_adernar = lerpf(_adernar, -_leme * clampf(velocidade / 14.0, 0.0, 1.0) * 0.07, 1.0 - exp(-delta * 1.5))
+	var rolagem := (sin(_tempo * 0.83) * 0.032 + sin(_tempo * 1.37 + 1.1) * 0.014) * mar + _adernar
+	var arfagem := (sin(_tempo * 0.61 + 0.4) * 0.018 + sin(_tempo * 1.13 + 2.0) * 0.008) * mar
+	var altura := (sin(_tempo * 0.72) * 0.16 + sin(_tempo * 1.51 + 0.7) * 0.06) * mar
+	var antes := _balanco.global_transform
+	var centro := Vector3(0.0, 2.0, 0.0)
+	var giro := Basis(Vector3.RIGHT, rolagem) * Basis(Vector3.BACK, arfagem)
+	var depois := Transform3D(giro, centro - giro * centro + Vector3(0.0, altura, 0.0))
+	_balanco.global_transform = depois
+	# Carrega quem está a bordo (no chão do convés ou no leme).
+	if pessoa.is_on_floor() or no_leme:
+		pessoa.global_position = depois * (antes.affine_inverse() * pessoa.global_position)
+
+
+func _no_ancoradouro() -> bool:
+	return posicao.distance_to(ILHA.ANCORADOURO) < ILHA.RAIO_DO_ANCORADOURO
+
+
+func _desembarcar() -> void:
+	Relogio.navio = {"posicao": posicao, "rumo": rumo}
+	if no_leme:
+		_largar_leme()
+	get_tree().change_scene_to_file(VILA)

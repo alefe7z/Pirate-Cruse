@@ -75,7 +75,9 @@ PALETTE = {name:tint(code) for name,code in {
     "cream":"f7dfae","stone":"a28a78","mortar":"c1a690","leaf":"67a84a","pine":"346c45",
     "glass":"528997","frame":"edce91","roof":"b7462a","tile":"d87041","green":"637e3d",
     "canvas":"fcf1cf","iron":"333b3e","white":"f3e6c2","rose":"d29da1","yellow":"ecc36d",
-    "dark":"3b2a24","blue":"98c3c8","violet":"c6acd0"
+    "dark":"3b2a24","blue":"98c3c8","violet":"c6acd0",
+    "shutter":"4f8a6a","shutter2":"3f6f9a","shutter3":"a8553c","bush":"4f9a3c","bush2":"2f7550",
+    "flower_r":"e0484a","flower_p":"ef8fb8","flower_y":"f6d24a","brick":"b5674a","cloth":"f4efe2"
 }.items()}
 
 def color(key):
@@ -208,8 +210,26 @@ def build_terrain():
     for face in terrain.data.polygons:
         face.use_smooth=True
 
-def window(m,x,y,z,w,h):
+def window(m,x,y,z,w,h,shutter=None,flowers=False):
     m.box(x,y,z,w+.17,.14,h+.17,"dark")
+    # Moldura 3D saltada.
+    for dx in [-w/2-.13,w/2+.13]:
+        m.box(x+dx,y-.13,z,.13,.20,h+.40,"frame")
+    m.box(x,y-.13,z+h/2+.16,w+.46,.22,.14,"frame")
+    if shutter:
+        # Venezianas abertas, levemente viradas para fora.
+        for side in [-1,1]:
+            cx=x+side*(w/2+.20+w*.25)
+            m.box(cx,y-.16,z,w*.5,.06,h+.12,shutter,side*.18)
+            for k in range(5):
+                m.box(cx,y-.20,z-h*.4+k*h*.2,w*.44,.03,.035,"dark",side*.18)
+    if flowers:
+        # Floreira sob o parapeito.
+        m.box(x,y-.34,z-h/2-.32,w+.20,.32,.24,"wood")
+        for k in range(7):
+            fx=x-w/2+k*w/6
+            m.ball(fx,y-.36,z-h/2-.15,.15,.13,.12,"bush",6)
+            m.ball(fx+.05,y-.45,z-h/2-.08,.075,.07,.07,["flower_r","flower_p","flower_y"][k%3],5)
     m.box(x,y-.085,z,w,.065,h,"glass")
     for dx in [-w/2,0,w/2]:
         m.box(x+dx,y-.145,z,.069,.07,h+.06,"frame")
@@ -217,9 +237,83 @@ def window(m,x,y,z,w,h):
         m.box(x,y-.146,z+dz,w+.03,.074,.065,"frame")
     m.box(x,y-.14,z-h/2-.11,w+.27,.37,.13,"stone")
 
+detalhes=random.Random(77)  # sorteios só dos detalhes novos
+
+def house_details(m,w,d,h,wall,roof,floors,chao,name):
+    """Porta funda, rodapé de pedras irregulares, arbustos e varal."""
+    yf=-d/2
+    # Portal saltado: ombreiras, verga, degrau e marquise com mãos-francesas.
+    for dx in [-.84,.84]:
+        m.box(dx,yf-.20,2.42,.26,.30,2.3,"frame")
+    m.box(0,yf-.22,3.6,2.0,.34,.24,"frame")
+    gz=chao(0,yf-.7)
+    m.box(0,yf-.55,max(gz,0)+ (1.35-max(gz,0))/2,1.9,.75,max(.2,1.35-max(gz,0)),"stone")
+    m.add([(-1.25,yf-.02,4.12),(1.25,yf-.02,4.12),(1.25,yf-1.05,3.78),(-1.25,yf-1.05,3.78)],[(0,1,2,3),(3,2,1,0)],roof,.05)
+    for dx in [-1.05,1.05]:
+        m.beam((dx,yf-.05,3.45),(dx,yf-.95,3.80),.09,"beam")
+    # Rodapé de pedras irregulares encostadas na base.
+    perimetro=[]
+    for i in range(int(w/.55)):
+        px=-w/2+(i+.5)*w/int(w/.55)
+        perimetro += [(px,-d/2-.12),(px,d/2+.12)]
+    for i in range(int(d/.55)):
+        py=-d/2+(i+.5)*d/int(d/.55)
+        perimetro += [(-w/2-.12,py),(w/2+.12,py)]
+    for px,py in perimetro:
+        if abs(px)<1.1 and py<0:
+            continue
+        g=chao(px,py)
+        r=rng.uniform(.22,.42)
+        m.ball(px+rng.uniform(-.1,.1),py,g+r*.35,r*1.25,r,r*.85,
+               blend(color("stone"),color("mortar"),rng.random()),7)
+    # Arbustos encostados nas paredes.
+    for k in range(rng.randint(3,6)):
+        lado=rng.choice([0,1,2,3])
+        if lado==0:
+            px,py=rng.choice([-1,1])*rng.uniform(1.3,w/2),-d/2-.45
+        elif lado==1:
+            px,py=rng.uniform(-w/2,w/2),d/2+.45
+        else:
+            px,py=(w/2+.45)*(1 if lado==2 else -1),rng.uniform(-d/2,d/2)
+        g=chao(px,py)
+        r=rng.uniform(.45,.8)
+        tom=rng.choice(["bush","bush2"])
+        m.ball(px,py,g+r*.55,r*1.2,r,r*.9,tom,9)
+        m.ball(px+r*.5,py,g+r*.75,r*.7,r*.6,r*.6,tom,8)
+        if rng.random()<.5:
+            for f in range(4):
+                a=rng.uniform(0,math.tau)
+                m.ball(px+math.cos(a)*r*.8,py+math.sin(a)*r*.6,g+r*1.05,.08,.08,.07,rng.choice(["flower_r","flower_p","flower_y","white"]),5)
+    # Varal nos fundos de uma a cada três casas.
+    if sum(map(ord,name))%3==1:
+        ya=d/2+2.2
+        pontos=[(-w/2+.4,ya),(w/2-.4,ya)]
+        topos=[]
+        for px,py in pontos:
+            g=chao(px,py)
+            m.beam((px,py,g-.2),(px,py,g+2.2),.11,"wood")
+            topos.append((px,py,g+2.15))
+        m.beam(topos[0],topos[1],.025,"dark")
+        n=int(w/1.1)
+        for i in range(n):
+            t=(i+.6)/(n+.2)
+            px=topos[0][0]+(topos[1][0]-topos[0][0])*t
+            pz=topos[0][2]+(topos[1][2]-topos[0][2])*t-.05*math.sin(t*math.pi)
+            cor=rng.choice(["cloth","flower_r","blue","yellow","white","shutter2"])
+            m.box(px,ya,pz-.38,.62,.03,.72,cor,rng.uniform(-.05,.05))
+
 def house(name,x,y,w,d,h,wall,roof,yaw=0,floors=1):
+    global rng
     m=Mesh()
     z=min(height(x+dx,y+dy) for dx in [-w/2,w/2] for dy in [-d/2,d/2])-.35
+    cs,sn=math.cos(yaw),math.sin(yaw)
+    def chao(px,py):
+        return height(x+px*cs-py*sn,y+px*sn+py*cs)-z
+    shutter=detalhes.choice(["shutter","shutter2","shutter3"])
+    principal=rng
+    rng=detalhes
+    house_details(m,w,d,h,wall,roof,floors,chao,name)
+    rng=principal
     m.box(0,0,.75,w+.13,d+.11,1.5,"stone")
     m.box(0,0,1.35+h/2,w,d,h,wall)
     e=1.35+h
@@ -237,10 +331,10 @@ def house(name,x,y,w,d,h,wall,roof,yaw=0,floors=1):
     m.box(.38,-d/2-.25,2.40,.085,.09,.085,"yellow")
     for ix in [-1,1]:
         for floor in range(floors):
-            window(m,ix*w*.30,-d/2-.055,2.53+floor*2.24,min(w*.19,1.18),.91)
+            window(m,ix*w*.30,-d/2-.055,2.53+floor*2.24,min(w*.19,1.18),.91,shutter,floor==0 and detalhes.random()<.75)
     if floors==2:
         m.box(0,-d/2-.11,3.74,w,.13,.19,"beam")
-        window(m,0,-d/2-.055,4.77,.76,.90)
+        window(m,0,-d/2-.055,4.77,.76,.90,shutter,True)
     m.box(w/2+.065,0,e-1,.13,d-.19,.17,"beam")
     for xx in [-w/4,w/4]:
         m.box(xx,d/2+.08,2.61,.96,.165,1.12,"beam")
@@ -273,8 +367,31 @@ def house(name,x,y,w,d,h,wall,roof,yaw=0,floors=1):
         m.beam((outer,-span/2,e-.13),(outer,span/2,e-.13),.17,"wood")
         m.beam((0,-span/2,e+r+.12),(outer,-span/2,e-.12),.19,"warm")
     m.beam((0,-span/2-.025,e+r+.24),(0,span/2+.025,e+r+.24),.18,roof_c)
-    m.box(-w*.20,d*.22,e+r*.76,.66,.69,2,"stone")
-    m.box(-w*.20,d*.22,e+r*.76+1,.85,.85,.16,"mortar")
+    rng,principal=detalhes,rng
+    # Caibros aparentes sob os beirais laterais.
+    for side in [-1,1]:
+        count=max(3,round(span/1.1))
+        for i in range(count+1):
+            yy=-span/2+.15+i*(span-.3)/count
+            za=e+r+.2-(r+.31)*(w/2)/half-.16
+            m.beam((side*(w/2-.05),yy,za),(side*(half+.06),yy,e-.24),.12,"beam",.16)
+    tipo=sum(map(ord,name))%3
+    cx,cy,cz=-w*.20,d*.22,e+r*.76
+    if tipo==0:
+        m.box(cx,cy,cz,.66,.69,2,"stone")
+        m.box(cx,cy,cz+1,.85,.85,.16,"mortar")
+    elif tipo==1:
+        m.round(cx,cy,cz-1,[(0,.40,.40),(2.3,.36,.36)],10,"brick")
+        m.round(cx,cy,cz-1,[(2.3,.48,.48),(2.48,.48,.48),(2.5,.30,.30)],10,"mortar")
+        m.box(cx,cy,cz+1.72,.75,.75,.07,"iron")
+        for dx in [-.3,.3]:
+            m.beam((cx+dx,cy-.3,cz+1.5),(cx+dx,cy-.3,cz+1.72),.04,"iron")
+    else:
+        m.box(cx,cy,cz+.2,.58,.86,2.4,"brick")
+        m.box(cx,cy,cz+1.45,.72,1.0,.14,"mortar")
+        for dy in [-.2,.2]:
+            m.round(cx,cy+dy,cz+1.5,[(0,.12,.12),(.42,.10,.10),(.46,.13,.13)],8,"tile")
+    rng=principal
     ob=m.object(name+"-col",BUILDINGS,origin=(x,y,z))
     ob.rotation_euler.z=yaw
 
@@ -544,6 +661,134 @@ def harbor_landmarks():
         boat.rotation_euler.z=angle
 
 harbor_landmarks()
+
+
+# ------------------------------------------------------------ adereços
+# Barris, caixotes, pedras, mato alto, placas, lampiões e bancos.
+PROPS=collection("07 · Adereços das estradas e do porto")
+aderecos=Mesh()
+mato=Mesh()
+pr=random.Random(515)
+
+def barril(m,x,y,z,s=1.0):
+    m.round(x,y,z,[(0,.36*s,.36*s),(.45*s,.43*s,.43*s),(.9*s,.36*s,.36*s)],12,"warm",True)
+    for hh in [.12,.45,.78]:
+        m.round(x,y,z,[(hh*s-.035,(.37+.06*math.sin(hh*math.pi))*s+.01,(.37+.06*math.sin(hh*math.pi))*s+.01),
+                       (hh*s+.035,(.37+.06*math.sin(hh*math.pi))*s+.01,(.37+.06*math.sin(hh*math.pi))*s+.01)],12,"iron")
+    m.round(x,y,z,[(.9*s,.33*s,.33*s),(.91*s,.30*s,.30*s)],12,"wood")
+
+def caixote(m,x,y,z,s,yaw):
+    m.box(x,y,z+s/2,s,s,s,"warm",yaw)
+    cs,sn=math.cos(yaw),math.sin(yaw)
+    for ox,oy in [(-s/2,-s/2),(s/2,-s/2),(s/2,s/2),(-s/2,s/2)]:
+        m.box(x+ox*cs-oy*sn,y+ox*sn+oy*cs,z+s/2,.08,.08,s+.02,"beam",yaw)
+    for oz in [.04,s-.04]:
+        m.box(x,y,z+oz,s+.04,s+.04,.07,"beam",yaw)
+
+def pedra(m,x,y,s):
+    z=height(x,y)
+    m.ball(x,y,z+.1*s,.6*s,.45*s,.38*s,blend(color("stone"),color("mortar"),pr.random()),7)
+    if pr.random()<.6:
+        m.ball(x+.45*s,y+.2*s,z+.05*s,.3*s,.26*s,.22*s,"stone",6)
+
+def tufo(m,x,y,s):
+    z=height(x,y)-.05
+    for k in range(9):
+        a=k*math.tau/9+pr.uniform(-.3,.3)
+        hgt=pr.uniform(.55,1.0)*s
+        lean=pr.uniform(.12,.3)*s
+        bx,by=x+math.cos(a)*.08,y+math.sin(a)*.08
+        tip=(bx+math.cos(a)*lean,by+math.sin(a)*lean,z+hgt)
+        lx,ly=-math.sin(a)*.07*s,math.cos(a)*.07*s
+        cor=pr.choice(["bush","bush2","leaf","grass"])
+        m.add([(bx-lx,by-ly,z),(bx+lx,by+ly,z),tip],[(0,1,2),(2,1,0)],cor,.1)
+
+def placa(m,x,y,yaw):
+    z=height(x,y)
+    m.beam((x,y,z-.3),(x,y,z+1.9),.13,"beam")
+    cs,sn=math.cos(yaw),math.sin(yaw)
+    for k,(oz,ln) in enumerate([(1.62,1.1),(1.25,.95)]):
+        dx=.42*(1 if k==0 else -1)
+        m.box(x+dx*cs,y+dx*sn,z+oz,ln,.07,.26,"warm",yaw+(.1 if k else -.08))
+
+def lampiao(m,x,y):
+    z=height(x,y)
+    m.round(x,y,z,[(0,.17,.17),(.25,.13,.13),(.3,.08,.08),(3.0,.06,.06)],8,"iron")
+    m.beam((x,y,z+2.95),(x+.55,y,z+2.95),.06,"iron")
+    m.beam((x+.5,y,z+2.95),(x+.5,y,z+2.7),.03,"iron")
+    m.box(x+.5,y,z+2.45,.28,.28,.36,"glass")
+    m.round(x+.5,y,z+2.62,[(0,.22,.22),(.18,.04,.04)],4,"iron")
+    m.box(x+.5,y,z+2.25,.32,.32,.05,"iron")
+    LAMPIOES.append((round(x+.5,2),round(z+2.45,2),round(-y,2)))
+
+def banco(m,x,y,yaw):
+    z=height(x,y)
+    cs,sn=math.cos(yaw),math.sin(yaw)
+    m.box(x,y,z+.48,1.7,.48,.08,"warm",yaw)
+    m.box(x-.22*sn,y+.22*cs,z+.85,1.7,.07,.32,"warm",yaw)
+    for ox in [-.7,.7]:
+        m.box(x+ox*cs,y+ox*sn,z+.22,.10,.44,.48,"beam",yaw)
+
+LAMPIOES=[]
+def livre(x,y,folga=1.6):
+    if coast(x,y)>-.06:
+        return False
+    return not any(abs(x-k[1])<k[3]*.62+folga and abs(y-k[2])<k[4]*.62+folga for k in houses)
+
+for route in ROUTES:
+    for (ax,ay),(bx,by) in zip(route,route[1:]):
+        comp=math.hypot(bx-ax,by-ay)
+        nx,ny=-(by-ay)/comp,(bx-ax)/comp
+        passos=int(comp/4.5)
+        for i in range(passos):
+            t=(i+pr.uniform(.2,.8))/max(passos,1)
+            lado=pr.choice([-1,1])
+            off=pr.uniform(3.0,3.8)
+            x,y=ax+(bx-ax)*t+nx*off*lado,ay+(by-ay)*t+ny*off*lado
+            if road_distance(x,y)<2.6 or not livre(x,y):
+                continue
+            sorteio=pr.random()
+            if sorteio<.42:
+                tufo(mato,x,y,pr.uniform(.8,1.3))
+            elif sorteio<.62:
+                pedra(aderecos,x,y,pr.uniform(.6,1.2))
+                tufo(mato,x+.6,y-.4,.8)
+            elif sorteio<.70:
+                banco(aderecos,x,y,math.atan2(by-ay,bx-ax)+(math.pi if lado>0 else 0))
+            elif sorteio<.74:
+                placa(aderecos,x,y,math.atan2(by-ay,bx-ax))
+        # Lampiões a cada ~16 m, no mesmo lado.
+        for i in range(int(comp/16)):
+            t=(i+.5)/max(int(comp/16),1)
+            x,y=ax+(bx-ax)*t+nx*3.1,ay+(by-ay)*t+ny*3.1
+            if road_distance(x,y)>2.6 and livre(x,y):
+                lampiao(aderecos,x,y)
+
+# Barris e caixotes junto das fachadas e na entrada do cais.
+for k in houses:
+    if pr.random()<.45:
+        _,hx,hy,w,d,_,_,_,yaw,_=k
+        cs,sn=math.cos(yaw),math.sin(yaw)
+        px,py=w/2+.75,-d/2+.9
+        x,y=hx+px*cs-py*sn,hy+px*sn+py*cs
+        if road_distance(x,y)>1.8:
+            z=height(x,y)
+            if pr.random()<.5:
+                barril(aderecos,x,y,z-.05)
+                barril(aderecos,x+.5*sn,y-.5*cs+.3,z-.05,.85)
+            else:
+                caixote(aderecos,x,y,z-.05,.75,yaw)
+                caixote(aderecos,x,y,z+.7,.6,yaw+.3)
+for x,y in [(3.4,63.5),(4.3,64.6),(-3.6,63.2)]:
+    barril(aderecos,x,y,height(x,y)-.05)
+for x,y,zz,s,a in [(3.6,61.8,0,.8,.2),(3.6,61.8,.8,.62,.6),(-3.8,61.7,0,.7,-.3)]:
+    caixote(aderecos,x,y,height(x,y)-.05+zz,s,a)
+for x,y,a in [(5.2,60.5,1.6)]:
+    banco(aderecos,x,y,a)
+placa(aderecos,-3.0,60.2,0)
+aderecos.object("Adereços-col",PROPS)
+mato.object("Mato alto",PROPS)
+(OUT/"lampioes.json").write_text(json.dumps(LAMPIOES))
 
 def cow(name,x,y,yaw):
     m=Mesh()

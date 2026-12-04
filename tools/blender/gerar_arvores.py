@@ -60,49 +60,46 @@ def textura_casca(caminho, tamanho=512):
 
 
 def textura_folhas(caminho, tamanho=1024):
+    """Atlas 2x2 de tufos de folhas pintados à mão, estilo anime.
+
+    Folhas arredondadas e pontudas em três tons chapados (sombra, meio-tom,
+    luz) com a luz no alto do tufo. O shader de folhagem tinge pelo degradê
+    vertical da copa; a textura só guarda o desenho e os valores.
+    """
     rng = random.Random(7)
     celula = tamanho // 2
     img = np.zeros((tamanho, tamanho, 4))
     yy, xx = np.mgrid[0:celula, 0:celula].astype(float)
-    tons = [np.array(c) for c in ([0.19, 0.36, 0.11], [0.26, 0.45, 0.14], [0.33, 0.50, 0.17], [0.42, 0.55, 0.20])]
+    tons = [np.array(c) for c in ([0.55, 0.55, 0.55], [0.78, 0.78, 0.78], [1.0, 1.0, 1.0])]
     for cy in range(2):
         for cx in range(2):
             cel = np.zeros((celula, celula, 4))
-            # Raminho central do qual saem as folhas.
-            base = Vector((celula * 0.5, celula * 0.97))
-            ponta = Vector((celula * rng.uniform(0.35, 0.65), celula * 0.12))
+            centro = Vector((celula * 0.5, celula * 0.52))
             folhas = []
-            for i in range(26):
-                t = rng.uniform(0.08, 1.0)
-                p = base.lerp(ponta, t)
-                lado = -1 if i % 2 else 1
-                ang = math.atan2(ponta.y - base.y, ponta.x - base.x) + lado * rng.uniform(0.5, 1.2)
-                comp = celula * rng.uniform(0.17, 0.26) * (1.15 - 0.35 * t)
-                folhas.append((p, ang, comp, comp * rng.uniform(0.30, 0.40), rng.choice(tons) * rng.uniform(0.85, 1.12)))
-            folhas.append((ponta, math.atan2(ponta.y - base.y, ponta.x - base.x), celula * 0.22, celula * 0.08, tons[3]))
-            # Galho fino.
-            for t in np.linspace(0, 1, 400):
-                p = base.lerp(ponta, t)
-                r = 2.6 * (1 - t) + 0.8
-                m = (xx - p.x) ** 2 + (yy - p.y) ** 2 < r * r
-                cel[m] = [0.25, 0.19, 0.12, 1]
+            for i in range(70):
+                ang_pos = rng.uniform(0, math.tau)
+                raio = celula * 0.36 * math.sqrt(rng.random())
+                p = centro + Vector((math.cos(ang_pos), math.sin(ang_pos))) * raio
+                ang = ang_pos + rng.uniform(-0.6, 0.6) if raio > celula * 0.1 else rng.uniform(0, math.tau)
+                comp = celula * rng.uniform(0.13, 0.19)
+                # Mais claro em cima (y pequeno), mais escuro embaixo.
+                alto = 1 - p.y / celula
+                tom = tons[2] if alto > 0.55 + rng.uniform(-.1, .1) else (tons[1] if alto > 0.32 + rng.uniform(-.08, .08) else tons[0])
+                folhas.append((p, ang, comp, comp * rng.uniform(0.42, 0.55), tom))
+            folhas.sort(key=lambda f: f[0].y)                 # de trás (alto) para a frente
             for p, ang, comp, larg, tom in folhas:
                 d = np.stack([xx - p.x, yy - p.y], -1)
                 u = d[..., 0] * math.cos(ang) + d[..., 1] * math.sin(ang)
                 v = -d[..., 0] * math.sin(ang) + d[..., 1] * math.cos(ang)
                 t = u / comp
-                meia = larg * np.sin(np.pi * np.clip(t, 0, 1)) ** 0.75 * (1 - 0.25 * t)
-                dentro = (t > 0) & (t < 1) & (np.abs(v) < meia)
-                # Nervura central, nervuras laterais e degradê da base à ponta.
-                nervura = np.exp(-(v / (larg * 0.06 + 0.4)) ** 2)
-                laterais = 0.5 + 0.5 * np.cos((u - np.abs(v) * 1.2) / comp * 38)
-                luz = 0.82 + 0.28 * (v / (larg + 1e-6)) + 0.10 * t
-                cor = tom[None, None] * (luz * (0.93 + 0.07 * laterais))[..., None]
-                cor = cor + (np.array([0.62, 0.70, 0.36]) - cor) * (nervura * 0.45)[..., None]
-                cel[dentro, :3] = np.clip(cor[dentro], 0, 1)
+                meia = larg * np.sin(np.pi * np.clip(t, 0, 1)) ** 0.55
+                dentro = (t > -0.02) & (t < 1) & (np.abs(v) < meia)
+                borda = (np.abs(v) > meia * 0.78) & dentro
+                cor = np.broadcast_to(tom, (celula, celula, 3)).copy()
+                cor[borda] *= 0.82                             # traço de contorno da folha
+                cel[dentro, :3] = cor[dentro]
                 cel[dentro, 3] = 1
             img[cy * celula:(cy + 1) * celula, cx * celula:(cx + 1) * celula] = cel
-    # Espalha a cor por baixo das bordas para o recorte não ganhar contorno escuro.
     cor = img[..., :3].copy()
     vazio = img[..., 3] < 0.5
     for _ in range(6):
@@ -195,34 +192,44 @@ def malha_da_arvore(nome, semente, estilo):
                     mats.append(0)
             anel_anterior = anel
 
-    centro = Vector((0, 0, estilo["altura_tronco"] * 1.15))
+    # Copa anime: aglomerados (tufos) de cartões sobre esferas nas pontas dos
+    # galhos. As normais vêm de um elipsoide liso envolvendo a copa toda
+    # (transferência de normais), então a luz cai como num volume só.
+    centro = sum((p for p, _ in folhas), Vector()) / max(len(folhas), 1)
+    raio_copa = max(((p - centro) * Vector((1, 1, 1.3))).length for p, _ in folhas) + estilo["folha"] * 0.9
     normais = {}
     tamanho = estilo["folha"]
-    for p, d in folhas:
-        for _ in range(estilo["cartoes"]):
-            q = p + Vector((rng.uniform(-.25, .25), rng.uniform(-.25, .25), rng.uniform(-.15, .2)))
-            fora = (q - centro)
-            fora.z *= 0.6
-            fora = fora.normalized()
-            eixo = (d * 0.6 + fora * 0.5 + Vector((rng.uniform(-.5, .5), rng.uniform(-.5, .5), rng.uniform(-.3, .3)))).normalized()
-            lado = eixo.cross(Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1)))).normalized()
-            s = tamanho * rng.uniform(0.75, 1.25)
+    tufos = folhas[::max(1, len(folhas) // estilo.get("tufos", 16))]
+    for p, d in tufos:
+        r_tufo = tamanho * rng.uniform(1.0, 1.35)
+        for _ in range(estilo.get("cartoes_por_tufo", 22)):
+            # Ponto na superfície do tufo, mais denso na metade de fora.
+            dirx = Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))).normalized()
+            fora_copa = (p - centro).normalized()
+            if dirx.dot(fora_copa) < -0.3:
+                dirx = -dirx
+            q = p + dirx * r_tufo * rng.uniform(0.55, 1.0)
+            eixo = (dirx * 0.5 + Vector((0, 0, 0.6)) + Vector((rng.uniform(-.4, .4), rng.uniform(-.4, .4), 0))).normalized()
+            lado = eixo.cross(dirx + Vector((0.01, 0.02, 0))).normalized()
+            s = tamanho * rng.uniform(1.0, 1.5)
             cel = rng.randrange(4)
             u0, v0 = (cel % 2) * 0.5, (cel // 2) * 0.5
-            for cruz in (lado, eixo.cross(lado).normalized()):
-                base = q - eixo * s * 0.15
-                quad = [base - cruz * s * 0.5, base + cruz * s * 0.5,
-                        base + cruz * s * 0.5 + eixo * s, base - cruz * s * 0.5 + eixo * s]
-                ids = []
-                for k, vq in enumerate(quad):
-                    verts.append(vq)
-                    uu = (0.0, 1.0, 1.0, 0.0)[k] * 0.5 + u0
-                    vv = (0.0, 0.0, 1.0, 1.0)[k] * 0.5
-                    uvs.append((uu, 1 - (v0 + 0.5 - vv)))
-                    ids.append(len(verts) - 1)
-                    normais[ids[-1]] = ((vq - centro) * Vector((1, 1, 1.6))).normalized()
-                faces.append(tuple(ids))
-                mats.append(1)
+            base = q - eixo * s * 0.5
+            quad = [base - lado * s * 0.5, base + lado * s * 0.5,
+                    base + lado * s * 0.5 + eixo * s, base - lado * s * 0.5 + eixo * s]
+            ids = []
+            for k, vq in enumerate(quad):
+                verts.append(vq)
+                uu = (0.0, 1.0, 1.0, 0.0)[k] * 0.5 + u0
+                vv = (0.0, 0.0, 1.0, 1.0)[k] * 0.5
+                uvs.append((uu, 1 - (v0 + 0.5 - vv)))
+                ids.append(len(verts) - 1)
+                # Normal da esfera lisa da copa (elipsoide), com um toque do tufo.
+                n_copa = ((vq - centro) * Vector((1, 1, 1.3))).normalized()
+                n_tufo = (vq - p).normalized()
+                normais[ids[-1]] = (n_copa * 0.8 + n_tufo * 0.2).normalized()
+            faces.append(tuple(ids))
+            mats.append(1)
 
     malha = bpy.data.meshes.new(nome)
     malha.from_pydata([tuple(v) for v in verts], [], faces)
@@ -272,7 +279,7 @@ MAT_FOLHAS = material("Folhas", bpy.data.images.load(str(OUT / "arvore_folhas.pn
 
 FOLHOSA = dict(niveis=3, filhos=[7, 4, 3], abertura=[(38, 62), (30, 55), (25, 50)],
                encurta=[0.62, 0.55, 0.5], inicio_ramos=[0.42, 0.2, 0.15], torcao=0.16,
-               fototropismo=0.10, peso=0.05, altura_tronco=4.2, raio=0.30, folha=1.35, cartoes=3)
+               fototropismo=0.10, peso=0.05, altura_tronco=4.2, raio=0.30, folha=1.35, cartoes=3, tufos=18, cartoes_por_tufo=24)
 VARIACOES = [
     ("Arvore1", 101, FOLHOSA),
     ("Arvore2", 202, dict(FOLHOSA, filhos=[8, 4, 3], abertura=[(48, 72), (32, 58), (25, 50)], altura_tronco=3.4, raio=0.34)),

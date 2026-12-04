@@ -21,16 +21,10 @@ func _ready() -> void:
 	casca.albedo_texture = CASCA
 	casca.albedo_color = Color(0.95, 0.92, 0.88)
 	casca.roughness = 0.95
-	var folhas := StandardMaterial3D.new()
-	folhas.albedo_texture = FOLHAS
-	folhas.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	folhas.alpha_scissor_threshold = 0.45
-	folhas.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
-	folhas.cull_mode = BaseMaterial3D.CULL_DISABLED
-	folhas.roughness = 0.8
-	folhas.backlight_enabled = true
-	folhas.backlight = Color(0.32, 0.42, 0.12)
-	folhas.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	# Copa anime: shader com degradê vertical, luz toon e vento.
+	var folhas := ShaderMaterial.new()
+	folhas.shader = preload("res://assets/foosha/folhagem_anime.gdshader")
+	folhas.set_shader_parameter("textura_folhas", FOLHAS)
 
 	var por_variacao: Array[Array] = [[], [], [], []]
 	var corpo := StaticBody3D.new()

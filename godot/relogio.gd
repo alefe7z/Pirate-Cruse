@@ -9,7 +9,8 @@ extends Node
 ##
 ## Segure T para acelerar o tempo.
 
-@export var hora := 9.0
+## Começa no fim de tarde (16h30): sol baixo, sombras longas.
+@export var hora := 16.5
 @export var minutos_por_dia := 16.0
 @export var aceleracao := 90.0
 ## Giro do mundo em torno do navio (definido pela navegação).
@@ -90,6 +91,14 @@ func _preparar(cena: Node) -> void:
 		_ambiente = mundo.environment
 	if _sol:
 		_energia_do_sol = _sol.light_energy
+		# Sombras em 4 cascatas cobrindo a vila inteira, sem corte seco.
+		_sol.shadow_enabled = true
+	if _sol and cena.name != "NavioInterativo":
+		_sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+		_sol.directional_shadow_max_distance = 180.0
+		_sol.directional_shadow_blend_splits = true
+		_sol.directional_shadow_fade_start = 0.75
+	if _sol:
 		_lua = DirectionalLight3D.new()
 		_lua.name = "Lua"
 		_lua.shadow_enabled = true

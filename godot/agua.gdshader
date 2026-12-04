@@ -11,6 +11,20 @@ uniform float contraste : hint_range(0.0, 2.0, 0.01) = 1.0;
 uniform float brilho_da_rede : hint_range(0.0, 2.0, 0.01) = 1.0;
 uniform float cristas_brancas : hint_range(0.0, 2.0, 0.01) = 1.0;
 uniform float brilho_do_sol : hint_range(0.0, 3.0, 0.01) = 1.0;
+
+// Profundidade real da cena: água rasa clara junto a objetos submersos e
+// espuma de interseção (cais, estacas, rochas, praia, casco do navio).
+uniform sampler2D textura_profundidade : hint_depth_texture, filter_nearest, repeat_disable;
+uniform vec4 cor_rasa : source_color = vec4(0.18, 0.90, 0.86, 1.0);
+uniform float distancia_rasa : hint_range(0.1, 40.0) = 5.0;
+uniform float espuma_borda : hint_range(0.0, 5.0) = 0.7;
+uniform float espuma_corte : hint_range(0.0, 1.0) = 0.45;
+uniform float linhas_distancia : hint_range(0.0, 10.0) = 2.8;
+uniform float linhas_quantidade : hint_range(1.0, 8.0) = 3.0;
+uniform float linhas_velocidade : hint_range(0.0, 5.0) = 1.1;
+uniform float linhas_largura : hint_range(0.01, 0.5) = 0.16;
+// Disco de sol toon (corte duro) refletido nas cristas.
+uniform float disco_do_sol : hint_range(0.0, 0.05) = 0.006;
 uniform vec4 espuma : source_color = vec4(0.94, 0.99, 1.0, 1.0);
 uniform float intensidade_ondas : hint_range(0.0, 1.6, 0.01) = 1.0;
 uniform float velocidade_ondas : hint_range(0.0, 2.0, 0.01) = 1.0;
@@ -184,12 +198,41 @@ void fragment() {
 	float borbulha = smoothstep(0.38, 0.70, ruido(mundo * 1.3 + vec2(0.0, 0.5) * t));
 	float laterais = 1.0 - smoothstep(0.0, 0.10, abs(casco - 1.0 + variacao_do_casco) - 0.05 - 0.25 * rastro);
 	float espuma_rastro = clamp(esteira * borbulha + laterais * manchas * step(0.01, rastro), 0.0, 1.0) * rastro;
-	ALBEDO = mix(agua, espuma.rgb, clamp(franja * manchas * 0.52 + espuma_rastro * 0.8, 0.0, 0.9));
+	// Profundidade linear do que está atrás da água (visão), em metros.
+	float bruta = texture(textura_profundidade, SCREEN_UV).r;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	vec3 ndc = vec3(SCREEN_UV, bruta) * 2.0 - 1.0;
+#else
+	vec3 ndc = vec3(SCREEN_UV * 2.0 - 1.0, bruta);
+#endif
+	vec4 atras_da_agua = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
+	atras_da_agua.xyz /= atras_da_agua.w;
+	float coluna = FRONT_FACING ? max(-atras_da_agua.z - (-VERTEX.z), 0.0) : 1000.0;
+	// Converte a distância ao longo do olhar em altura aproximada de água.
+	coluna *= clamp(abs(vista.y), 0.15, 1.0);
+	float raso = 1.0 - smoothstep(0.0, distancia_rasa, coluna);
+	agua = mix(agua, cor_rasa.rgb, raso * 0.75);
+
+	// Espuma sólida recortada por ruído + linhas paralelas que pulsam.
+	float ruido_borda = ruido(mundo * 0.9 + vec2(t * 0.25, -t * 0.18));
+	float limite = espuma_borda * (1.0 - espuma_corte + espuma_corte * ruido_borda) * (0.7 + 0.3 * agitacao);
+	float espuma_contato = 1.0 - smoothstep(limite * 0.85, limite, coluna);
+	float faixa = clamp(coluna / max(linhas_distancia, 0.001), 0.0, 1.0);
+	float pulso = fract(faixa * linhas_quantidade - t * linhas_velocidade * 0.25);
+	float linhas = step(1.0 - linhas_largura, pulso) * (1.0 - faixa) * step(limite, coluna);
+	linhas *= step(0.4, ruido(mundo * 0.5 - t * 0.1) + 0.2);
+	float espuma_total = max(espuma_contato, linhas * 0.9);
+
+	// Disco de sol: reflexo toon com borda dura nas faces voltadas para a luz.
+	float disco = step(1.0 - disco_do_sol, alinhado) * smoothstep(0.0, 0.4, altura_onda + 0.3);
+	agua += cor_do_sol * disco * 1.6 * brilho_do_sol * (1.0 - noite) * smoothstep(-0.05, 0.1, sol.y);
+
+	ALBEDO = mix(agua, espuma.rgb, clamp(max(franja * manchas * 0.52 + espuma_rastro * 0.8, espuma_total), 0.0, 0.95));
 	ALBEDO *= luz_do_dia.rgb;
 	// Caminho de luar: brilho prateado que cintila na direção da lua.
 	vec3 lua = normalize(direcao_da_lua);
 	float luar = pow(clamp(dot(reflect(-vista, normal_agua), lua), 0.0, 1.0), 60.0);
 	float faiscas = smoothstep(0.55, 0.9, ruido(mundo * 2.3 + vec2(0.4, -0.3) * t));
 	ALBEDO += vec3(0.80, 0.88, 1.0) * luar * (0.35 + 1.4 * faiscas) * noite * step(0.0, lua.y);
-	ALPHA = FRONT_FACING ? mix(0.93, 0.995, prof) : 0.57;
+	ALPHA = FRONT_FACING ? clamp(mix(0.93, 0.995, prof) - raso * 0.18 + espuma_total, 0.0, 1.0) : 0.57;
 }

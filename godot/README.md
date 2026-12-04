@@ -147,3 +147,10 @@ Os shaders leem as variáveis globais de `project.godot` (`noite`,
 O céu desenha o pôr do sol, as estrelas que cintilam, a Via Láctea, a lua
 com halo e nuvens prateadas pelo luar. O mar ganha o caminho de luar, e as
 janelas e os lampiões de Foosha Village acendem à noite (grupo `acende_a_noite`).
+
+## Água NPR (profundidade e espuma)
+
+`agua.gdshader` lê a textura de profundidade (funciona no Compatibility e no Forward+):
+- **Água rasa** (`cor_rasa`, `distancia_rasa`): fica turquesa clara perto da areia e das pedras.
+- **Espuma de contato** (`espuma_borda`, `espuma_corte`, `linhas_*`): faixa branca em volta de estacas, costa e casco, com linhas que pulsam.
+- **Disco do sol** (`disco_do_sol`): reflexo toon do sol na água.

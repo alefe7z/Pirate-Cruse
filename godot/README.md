@@ -94,10 +94,6 @@ Na vila, **WASD** move o Luffy e o **mouse** controla a câmera em terceira
 pessoa. Segure **Shift** para correr. A caminhada, a corrida e o repouso
 alternam conforme a velocidade.
 
-A pintura `assets/foosha/solo_foosha.gdshader` reconhece relva, terra, madeira e
-pedra pela cor dos vértices e acrescenta tufos, seixos, veios, tábuas e
-argamassa, com luz em faixas. Ajuste `detalhe` e `faixas_de_luz` no material.
-
 O [GLB do Luffy](assets/luffy-novo.glb) inclui o rig Mixamo de 65 ossos, os
 sete clipes do modelo recebido, as ações adaptadas e os alvos para piscada,
 boca e respiração. A [cena editável](../blender/luffy-novo.blend) contém

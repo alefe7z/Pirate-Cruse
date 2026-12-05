@@ -421,6 +421,47 @@ for x,y,w,d,h,wall,roof,yaw in [
 for spec in houses:
     house(*spec)
 
+# Bar (tools/blender/editar_bar.py → bar.glb): procura um terreno livre na beira
+# de uma estrada, perto do porto, com a fachada (-Y local) virada para a estrada.
+BAR_L,BAR_P=14.5,11.0
+def ponto_na_estrada(x,y):
+    melhor=None
+    for ax,ay,dx,dy in SEGMENTS:
+        t=max(0,min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)))
+        px,py=ax+dx*t,ay+dy*t
+        d=math.hypot(x-px,y-py)
+        if melhor is None or d<melhor[0]:
+            melhor=(d,px,py)
+    return melhor
+bar_local=None
+for raio in range(0,70,2):
+    for k in range(max(1,raio*2)):
+        a=k*math.tau/max(1,raio*2)
+        x,y=4+raio*math.cos(a),48+raio*math.sin(a)
+        d,px,py=ponto_na_estrada(x,y)
+        if not 8<d<14:
+            continue
+        r=math.hypot(BAR_L,BAR_P)/2+1
+        if any(coast(x+rr*math.cos(b),y+rr*math.sin(b))>-.12 for rr in (r,r+6) for b in [i*math.tau/16 for i in range(16)]):
+            continue
+        if any(math.hypot(x-h[1],y-h[2])<8.2+max(h[3],h[4])*.55 for h in houses):
+            continue
+        if any(math.hypot(x-mx,y-my)<r+5 for mx,my in [(18,-40),(-32,14),(36,10),(42,-23),(-16,48)]):
+            continue
+        alturas=[height(x+dx,y+dy) for dx in (-7,0,7) for dy in (-5.5,0,5.5)]
+        if max(alturas)-min(alturas)>3.0:
+            continue
+        yaw=math.atan2(px-x,-(py-y))
+        bar_local=(x,y,min(alturas)+.15,yaw)
+        break
+    if bar_local:
+        break
+bx,by,bz,byaw=bar_local
+print("Bar em",round(bx,1),round(by,1),flush=True)
+(OUT/"bar.json").write_text(json.dumps({"x":round(bx,2),"y":round(bz,2),"z":round(-by,2),"giro":round(byaw,3)}))
+# Reserva a área para árvores, grama, adereços e vacas não nascerem dentro.
+houses.append(("Bar",bx,by,BAR_L+2,BAR_L+2,0,"cream","roof",byaw,1))
+
 rotors=[]
 for count,(x,y,scale) in enumerate([(18,-40,1.0),(-32,14,.83),(36,10,.89),(42,-23,.72),(-16,48,.69)],1):
     foot=height(x,y)-.7

@@ -15,6 +15,10 @@ func _ready() -> void:
 	var terreno := mapa.get_node("Terreno") as MeshInstance3D
 	terreno.material_override = _pintura_do_terreno(pintura_da_vila)
 	terreno.create_trimesh_collision()
+	var bar := Node3D.new()
+	bar.name = "LugarDoBar"
+	bar.set_script(preload("res://bar.gd"))
+	mapa.add_child(bar)
 	var vacas := Node3D.new()
 	vacas.name = "Vacas"
 	vacas.set_script(preload("res://vacas.gd"))

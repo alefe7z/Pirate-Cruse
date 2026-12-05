@@ -176,3 +176,8 @@ O modelo original usava compressão meshopt, que o Godot não lê; foi descompri
 - Vento: `vento_ruido.tres` (FastNoiseLite Simplex Smooth, seamless, freq. 0.015) no espaço do mundo; curva só nas pontas (altura²) e faixas claras (`cor_rajada`) quando a rajada passa.
 - A grama não projeta sombra (`cast_shadow = OFF`), só recebe.
 - Lâminas (`gerar_foosha.py`): mais largas, 4 segmentos e ponta arredondada; baixas no pasto aberto e mais altas na beira das estradas e das casas.
+
+## Bar
+
+`tools/blender/editar_bar.py` prepara o modelo do bar: fachada virada para -Y, ~14 m de largura, origem no chão, malha reduzida, alicerce de pedra com degraus e caixa de colisão (`Bar-colonly`). Saída: `assets/foosha/bar.glb` (cena editável em `blender/bar.blend`).
+`gerar_foosha.py` escolhe um terreno livre na beira da estrada principal (`assets/foosha/bar.json`) e reserva a área; `bar.gd` coloca o bar e acende uma luz quente na porta à noite.

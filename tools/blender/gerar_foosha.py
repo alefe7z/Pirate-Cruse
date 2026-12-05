@@ -25,6 +25,12 @@ ROUTES = [
     [(-48,43),(-32,47),(-20,53),(0,54),(19,49),(36,50),(49,44)],
     [(2,-28),(17,-31),(32,-30),(48,-25)],
 ]
+# Escala do mapa: espalha a vila (posições x1,5) sem mudar o tamanho das coisas.
+E = 1.5
+# O cais vai para a nova costa (deslocado em +Y).
+CAIS = 36.0
+ROUTES = [[(x*E,y*E) for x,y in route] for route in ROUTES]
+MOINHOS = [(18*E,-40*E,1.0),(-32*E,14*E,.83),(36*E,10*E,.89),(42*E,-23*E,.72),(-16*E,48*E,.69)]
 SEGMENTS = [(ax,ay,bx-ax,by-ay) for route in ROUTES for (ax,ay),(bx,by) in zip(route,route[1:])]
 
 def road_distance(x,y):
@@ -38,11 +44,13 @@ def field(x,y,scale):
     return noise(Vector((x*scale,y*scale,0.42)))
 
 def coast(x,y):
+    x,y=x/E,y/E
     angle = math.atan2(y+3,x)
     return math.hypot(x/79,(y+3)/82)-(1+.055*math.sin(5*angle)+.055*math.cos(3*angle)+.042*field(x,y,.079))
 
 def height(x,y):
     edge = coast(x,y)
+    x,y=x/E,y/E
     shore = max(-4,min(5.3,-edge*25))
     hill = 7*math.exp(-((x+45)**2+(y+8)**2)/920)+9*math.exp(-((x-45)**2+(y+28)**2)/840)
     return shore+max(0,min(1,-edge*6))*(hill+1.55*math.sin(x*.084+y*.031)+1.12*math.cos(y*.08)+1.2*field(x,y,.12))
@@ -179,8 +187,8 @@ class Mesh:
 
 def build_terrain():
     grid=Mesh()
-    n=247
-    step=.8
+    n=321
+    step=.92
     green=tint("82bc41")
     dark=tint("42813c")
     pale=tint("abd253")
@@ -418,6 +426,7 @@ for x,y,w,d,h,wall,roof,yaw in [
     (-44,32,5.5,6,3,"yellow","tile",.15),(46,18,6.5,6,3,"cream","roof",.10)
 ]:
     houses.append((f"Casa {len(houses)+1:02d}",x,y,w,d,h,wall,roof,yaw,2 if h>4 else 1))
+houses=[(h[0],h[1]*E,h[2]*E)+tuple(h[3:]) for h in houses]
 for spec in houses:
     house(*spec)
 
@@ -437,7 +446,7 @@ bar_local=None
 for raio in range(0,70,2):
     for k in range(max(1,raio*2)):
         a=k*math.tau/max(1,raio*2)
-        x,y=4+raio*math.cos(a),48+raio*math.sin(a)
+        x,y=4*E+raio*math.cos(a),48*E+raio*math.sin(a)
         d,px,py=ponto_na_estrada(x,y)
         if not 8<d<14:
             continue
@@ -446,7 +455,7 @@ for raio in range(0,70,2):
             continue
         if any(math.hypot(x-h[1],y-h[2])<8.2+max(h[3],h[4])*.55 for h in houses):
             continue
-        if any(math.hypot(x-mx,y-my)<r+5 for mx,my in [(18,-40),(-32,14),(36,10),(42,-23),(-16,48)]):
+        if any(math.hypot(x-mx,y-my)<r+5 for mx,my,_ in MOINHOS):
             continue
         alturas=[height(x+dx,y+dy) for dx in (-7,0,7) for dy in (-5.5,0,5.5)]
         if max(alturas)-min(alturas)>3.0:
@@ -463,7 +472,7 @@ print("Bar em",round(bx,1),round(by,1),flush=True)
 houses.append(("Bar",bx,by,BAR_L+2,BAR_L+2,0,"cream","roof",byaw,1))
 
 rotors=[]
-for count,(x,y,scale) in enumerate([(18,-40,1.0),(-32,14,.83),(36,10,.89),(42,-23,.72),(-16,48,.69)],1):
+for count,(x,y,scale) in enumerate(MOINHOS,1):
     foot=height(x,y)-.7
     tower=Mesh()
     tower.round(0,0,0,[(0,3.05,3.05),(.6,3,3),(10.7,2.38,2.38),(11.1,2.5,2.5)],24,"rose",True)
@@ -517,6 +526,7 @@ for count,(x,y,scale) in enumerate([(18,-40,1.0),(-32,14,.83),(36,10,.89),(42,-2
 
 fences=Mesh()
 def fence(points):
+    points=[(x*E,y*E) for x,y in points]
     last=None
     for (ax,ay),(bx,by) in zip(points,points[1:]):
         count=max(2,round(math.hypot(bx-ax,by-ay)/2.8))
@@ -552,16 +562,16 @@ grass=Mesh()
 flowers=Mesh()
 rocks=Mesh()
 TREES=[]
-for i in range(300):
-    x=rng.uniform(-77,77)
-    y=rng.uniform(-65,76)
+for i in range(int(300*E*E)):
+    x=rng.uniform(-77*E,77*E)
+    y=rng.uniform(-65*E,76*E)
     if coast(x,y)>-.083 or road_distance(x,y)<4.5:
         continue
     if any(abs(x-k[1])<k[3]*.66+2 and abs(y-k[2])<k[4]*.65+2 for k in houses):
         continue
-    if any(math.hypot(x-bx,y-by)<8 for bx,by in [(18,-40),(-32,14),(36,10),(42,-23),(-16,48)]):
+    if any(math.hypot(x-bx,y-by)<8 for bx,by,_ in MOINHOS):
         continue
-    if (-22<x<14 and y<-42) or (i<170 and abs(x)<34):
+    if (-22*E<x<14*E and y<-42*E) or (i<170 and abs(x)<34*E):
         continue
     size=rng.uniform(.67,1.36)
     z=height(x,y)-.16
@@ -573,15 +583,15 @@ for i in range(300):
     TREES.append({"x":round(x,3),"y":round(z+.16,3),"z":round(-y,3),"tamanho":round(size,3)})
 (OUT/"arvores.json").write_text(json.dumps(TREES,indent=0))
 
-for i in range(13100):
-    x=rng.uniform(-71,71)
-    y=rng.uniform(-72,72)
+for i in range(int(13100*E)):
+    x=rng.uniform(-71*E,71*E)
+    y=rng.uniform(-72*E,72*E)
     if coast(x,y)>-.024 or road_distance(x,y)<2.45+rng.uniform(-.4,.74):
         continue
     if field(x,y,.25)<-.24 and rng.random()<.75:
         continue
     z=height(x,y)-.020
-    if i%23==0 and y<44:
+    if i%23==0 and y<44*E:
         z+=.29
         flowers.beam((x,y,z-.31),(x,y,z),.021,"leaf")
         hue="yellow" if rng.random()<.54 else "white"
@@ -591,11 +601,12 @@ for i in range(13100):
         flowers.ball(x,y,z+.024,.032,.035,.025,"tile",5)
 # Thin curved blades with a point color gradient and UV.y as the bend weight.
 grass_rng = random.Random(930)
+TUFOS=[]
 blade_uv = []
-for i in range(48000):
-    close = i >= 28000
-    x = grass_rng.uniform(-18, 18) if close else grass_rng.uniform(-72, 72)
-    y = grass_rng.uniform(-73, -30) if close else grass_rng.uniform(-74, 74)
+for i in range(int(48000*E)):
+    close = i >= int(28000*E)
+    x = grass_rng.uniform(-18*E, 18*E) if close else grass_rng.uniform(-72*E, 72*E)
+    y = grass_rng.uniform(-73*E, -30*E) if close else grass_rng.uniform(-74*E, 74*E)
     if coast(x,y)>-.038 or road_distance(x,y)<2.75+.45*field(x,y,.7):
         continue
     if grass_rng.random() < .50-.48*smooth(-.3,.55,field(x,y,.26)):
@@ -608,46 +619,19 @@ for i in range(48000):
     beira=1-smooth(2.8,6.5,road_distance(x,y))
     perto_de_casa=any(abs(x-k[1])<k[3]*.53+2.2 and abs(y-k[2])<k[4]*.53+2.2 for k in houses)
     alto=max(beira,.7 if perto_de_casa else 0)
-    for j in range(3):
-        angle=grass_rng.uniform(0,math.tau)
-        h=grass_rng.uniform(.10,.24)*(1+1.6*alto)
-        width=grass_rng.uniform(.035,.06)*(1+.4*alto)
-        lean=grass_rng.uniform(.05,.14)*(1+alto)
-        ax,ay=math.cos(angle),math.sin(angle)
-        start=len(grass.vertices)
-        tip=blend(tint("728d36"),tint("b0ca65"),.6*ground_tone+.4*grass_rng.random())
-        root=blend(tint("314a21"),tint("5c792c"),ground_tone)
-        # Lâmina larga na base, 4 segmentos e ponta arredondada (sem serrilhado).
-        for t,w in [(0,1),(.3,.92),(.6,.74),(.85,.45),(1,.12)]:
-            for side in [-1,1]:
-                edge=width*w*side
-                grass.vertices.append((x+ax*lean*t*t-ay*edge,y+ay*lean*t*t+ax*edge,z+h*t))
-                grass.colors.append(blend(root,tip,t**.62)+(1,))
-                blade_uv.append(((side+1)*.5,t))
-        for level in range(4):
-            a=start+level*2
-            grass.polygons.append((a,a+1,a+3,a+2))
-relva=grass.object("RelvaComVento",GARDEN,point_colors=True)
-uv=relva.data.uv_layers.new(name="Altura das folhas")
-uv.data.foreach_set("uv",[c for loop in relva.data.loops for c in blade_uv[loop.vertex_index]])
-base=relva.shape_key_add(name="Base")
-for axis,name in enumerate(("Vento · seno","Vento · cosseno")):
-    key=relva.shape_key_add(name=name)
-    key.slider_min=-1
-    for i,point in enumerate(key.data):
-        x,y,z=base.data[i].co
-        phase=x*.67+y*.39
-        flex=(math.sin(phase) if axis==0 else math.cos(phase))*blade_uv[i][1]**2
-        point.co.x+=flex*.105
-        point.co.y-=flex*.036
-    driver=key.driver_add("value").driver
-    driver.expression=("cos" if axis==0 else "sin")+"(frame * .18)"
+    # Só o tufo é guardado: o Godot monta a grama como MultiMesh (grama.gd).
+    # Godot: x, altura, -y | giro | escala da altura | escala da largura | tom do chão
+    TUFOS.extend((x,z,-y,grass_rng.uniform(0,math.tau),grass_rng.uniform(.8,1.2)*(1+1.6*alto),
+                  1+.4*alto,ground_tone))
+import array
+(OUT/"grama_tufos.bin").write_bytes(array.array("f",TUFOS).tobytes())
+print("Tufos de grama:",len(TUFOS)//7,flush=True)
 flowers.object("Flores silvestres",GARDEN)
 
-for i in range(190):
+for i in range(int(190*E)):
     a=rng.uniform(0,math.tau)
     scale=rng.uniform(.93,1.08)
-    x,y=77*math.cos(a)*scale,80*math.sin(a)*scale-3
+    x,y=77*E*math.cos(a)*scale,80*E*math.sin(a)*scale-3*E
     if abs(x)<10 and y>0:
         continue
     z=height(x,y)
@@ -674,12 +658,12 @@ for low,high,x in [(66,93,0),(82.4,86.6,-9),(88.8,93.2,8)]:
         for i in range(1,4):
             for y in [low+.24,high-.24]:
                 dock.round(i*3.1*math.copysign(1,x),y,-1.7,[(0,.20,.20),(3.53,.16,.16)],8,"beam")
-dock.object("Cais-col",HARBOR)
+dock.object("Cais-col",HARBOR,origin=(0,CAIS,0))
 
 def harbor_landmarks():
     m=Mesh()
     # The painted navigation tower marks the headland.
-    x,y=-45,50
+    x,y=-45*E,50*E
     z=height(x,y)-.35
     for lower,upper,key in [(0,2,"stone"),(2,5,"cream"),(5,6.65,"roof"),
                             (6.65,9.5,"cream"),(9.5,10.2,"roof"),(10.2,11,"stone")]:
@@ -703,7 +687,7 @@ def harbor_landmarks():
         hull.round(0,0,0,[(.501,.77,1.97),(.503,.80,2.04)],18,"dark")
         for yy in [-.84,.12,1.02]:
             hull.box(0,yy,.55,1.48,.23,.101,"warm")
-        boat=hull.object(f"Bote {index}",HARBOR,origin=(bx,by,0))
+        boat=hull.object(f"Bote {index}",HARBOR,origin=(bx,by+CAIS,0))
         boat.rotation_euler.z=angle
 
 harbor_landmarks()
@@ -825,13 +809,13 @@ for k in houses:
             else:
                 caixote(aderecos,x,y,z-.05,.75,yaw)
                 caixote(aderecos,x,y,z+.7,.6,yaw+.3)
-for x,y in [(3.4,63.5),(4.3,64.6),(-3.6,63.2)]:
+for x,y in [(3.4,63.5+CAIS),(4.3,64.6+CAIS),(-3.6,63.2+CAIS)]:
     barril(aderecos,x,y,height(x,y)-.05)
-for x,y,zz,s,a in [(3.6,61.8,0,.8,.2),(3.6,61.8,.8,.62,.6),(-3.8,61.7,0,.7,-.3)]:
+for x,y,zz,s,a in [(3.6,61.8+CAIS,0,.8,.2),(3.6,61.8+CAIS,.8,.62,.6),(-3.8,61.7+CAIS,0,.7,-.3)]:
     caixote(aderecos,x,y,height(x,y)-.05+zz,s,a)
-for x,y,a in [(5.2,60.5,1.6)]:
+for x,y,a in [(5.2,60.5+CAIS,1.6)]:
     banco(aderecos,x,y,a)
-placa(aderecos,-3.0,60.2,0)
+placa(aderecos,-3.0,60.2+CAIS,0)
 aderecos.object("Adereços-col",PROPS)
 mato.object("Mato alto",PROPS)
 (OUT/"lampioes.json").write_text(json.dumps(LAMPIOES))
@@ -860,7 +844,7 @@ def cow(name,x,y,yaw):
 VACAS=[]
 pasto=random.Random(808)
 grupos=[(-14,-53,5),(12,-53,3),(-40,-8,3),(45,-8,3),(-50,28,2),(42,30,2),(-6,72,2),(30,66,2),(-58,60,2),(55,55,2)]
-for gx,gy,quantas in grupos:
+for gx,gy,quantas in [(gx*E,gy*E,q) for gx,gy,q in grupos]:
     for k in range(quantas):
         for _ in range(60):
             x,y=gx+pasto.uniform(-7,7),gy+pasto.uniform(-7,7)

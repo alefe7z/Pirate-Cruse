@@ -13,9 +13,9 @@ const ARVORES := preload("res://arvores.gd")
 const CENTRO := Vector2(-420.0, 0.0)
 const GIRO := -PI * 0.5
 ## O navio não chega mais perto do centro do que isto.
-const RAIO_DA_COSTA := 112.0
+const RAIO_DA_COSTA := 150.0
 ## Onde o navio pode ancorar para desembarcar (ponta do cais da vila).
-const ANCORADOURO := Vector2(-300.0, 0.0)
+const ANCORADOURO := Vector2(-264.0, 0.0)
 const RAIO_DO_ANCORADOURO := 32.0
 
 var _rotores: Array[Node3D] = []
@@ -34,14 +34,11 @@ func _ready() -> void:
 		malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		malha.visibility_range_end = 2600.0
 	_contornar(pintura)
-	var relva := vila.get_node_or_null("RelvaComVento") as MeshInstance3D
-	if relva:
-		var material_relva := ShaderMaterial.new()
-		material_relva.shader = preload("res://assets/foosha/relva.gdshader")
-		material_relva.set_shader_parameter("ruido_vento", preload("res://assets/foosha/vento_ruido.tres"))
-		relva.material_override = material_relva
-		relva.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		relva.visibility_range_end = 220.0
+	var grama := Node3D.new()
+	grama.name = "Grama"
+	grama.set_script(preload("res://grama.gd"))
+	grama.set("alcance", 220.0)
+	add_child(grama)
 	var terreno := vila.get_node_or_null("Terreno") as MeshInstance3D
 	if terreno:
 		terreno.material_override = _pintura_do_terreno(pintura)

@@ -181,3 +181,8 @@ O modelo original usava compressão meshopt, que o Godot não lê; foi descompri
 
 `tools/blender/editar_bar.py` prepara o modelo do bar: fachada virada para -Y, ~14 m de largura, origem no chão, malha reduzida, alicerce de pedra com degraus e caixa de colisão (`Bar-colonly`). Saída: `assets/foosha/bar.glb` (cena editável em `blender/bar.blend`).
 `gerar_foosha.py` escolhe um terreno livre na beira da estrada principal (`assets/foosha/bar.json`) e reserva a área; `bar.gd` coloca o bar e acende uma luz quente na porta à noite.
+
+## Ilha expandida
+
+`gerar_foosha.py` tem `E = 1.5`: estradas, casas, moinhos, cercas, costa, morros, árvores e pastos ficam 1,5x mais espaçados (os objetos mantêm o tamanho). O cais anda `CAIS = 36` m para a nova costa; `ilha_foosha.gd` (raio da costa e ancoradouro) e o ponto de chegada do visitante foram ajustados.
+A grama virou MultiMesh (`grama.gd` + `assets/foosha/grama_tufos.bin`), o que tirou ~85 MB do `vila.glb`.

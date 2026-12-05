@@ -75,7 +75,7 @@ material_do_mar = SubResource("ShaderMaterial_mar")
 cast_shadow = 0
 
 [node name="Visitante" type="CharacterBody3D" parent="."]
-position = Vector3(0, 1.46, -120.5)
+position = Vector3(0, 1.46, -126.5)
 rotation_degrees = Vector3(0, 180, 0)
 collision_layer = 4
 collision_mask = 1
@@ -193,7 +193,7 @@ theme_override_font_sizes/font_size = 24
 text = "Foosha Village"
 
 [node name="RotaNavio" type="Marker3D" parent="."]
-position = Vector3(0, 1.4, -123)
+position = Vector3(0, 1.4, -129)
 script = ExtResource("6_viagem")
 destino = "res://navio_interativo.tscn"
 descricao = "F   Voltar ao Thousand Sunny"

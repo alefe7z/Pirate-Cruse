@@ -18,6 +18,10 @@ func _ready() -> void:
 	inicio = position
 	rumo_inicial = rotation.y
 	floor_snap_length = 0.34
+	var passos := Node.new()
+	passos.name = "Passos"
+	passos.set_script(preload("res://passos.gd"))
+	add_child(passos)
 	capturar_mouse(true)
 
 

@@ -28,7 +28,7 @@ ROUTES = [
 # Escala do mapa: espalha a vila (posições x1,5) sem mudar o tamanho das coisas.
 E = 1.5
 # O cais vai para a nova costa (deslocado em +Y).
-CAIS = 36.0
+CAIS = 42.0
 ROUTES = [[(x*E,y*E) for x,y in route] for route in ROUTES]
 MOINHOS = [(18*E,-40*E,1.0),(-32*E,14*E,.83),(36*E,10*E,.89),(42*E,-23*E,.72),(-16*E,48*E,.69)]
 SEGMENTS = [(ax,ay,bx-ax,by-ay) for route in ROUTES for (ax,ay),(bx,by) in zip(route,route[1:])]
@@ -404,6 +404,23 @@ def house(name,x,y,w,d,h,wall,roof,yaw=0,floors=1):
     ob.rotation_euler.z=yaw
 
 build_terrain()
+
+# Mapa do chão para os passos (som_dos_passos): 1 m por célula, cobre ±160 m.
+# 0 grama, 1 terra (estrada), 2 areia (praia). Linha = z do Godot (-y), coluna = x.
+LADO_SOLO=320
+solo=bytearray()
+for linha in range(LADO_SOLO):
+    gz=linha-LADO_SOLO//2+.5
+    for coluna in range(LADO_SOLO):
+        x=coluna-LADO_SOLO//2+.5
+        y=-gz
+        if road_distance(x,y)<2.6:
+            solo.append(1)
+        elif height(x,y)<1.4:
+            solo.append(2)
+        else:
+            solo.append(0)
+(OUT/"solo.bin").write_bytes(bytes(solo))
 houses=[
     ("Casa do caminho", -15,-34,8.5,7.3,5.1,"cream","roof",-.11,2),
     ("Celeiro lilás",-34,-35,5.5,6.4,3,"violet","green",-.27,1),

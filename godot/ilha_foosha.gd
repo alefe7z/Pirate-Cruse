@@ -13,9 +13,9 @@ const ARVORES := preload("res://arvores.gd")
 const CENTRO := Vector2(-420.0, 0.0)
 const GIRO := -PI * 0.5
 ## O navio não chega mais perto do centro do que isto.
-const RAIO_DA_COSTA := 150.0
+const RAIO_DA_COSTA := 156.0
 ## Onde o navio pode ancorar para desembarcar (ponta do cais da vila).
-const ANCORADOURO := Vector2(-264.0, 0.0)
+const ANCORADOURO := Vector2(-258.0, 0.0)
 const RAIO_DO_ANCORADOURO := 32.0
 
 var _rotores: Array[Node3D] = []

@@ -192,3 +192,9 @@ A grama virou MultiMesh (`grama.gd` + `assets/foosha/grama_tufos.bin`), o que ti
 `tools/audio/gerar_som_do_mar.py` sintetiza dois loops sem emenda em `assets/audio/` (`mar_aberto.wav`, `praia.wav`).
 O autoload `SomDoMar` (`som_do_mar.gd`) toca os dois: no navio o marulho cresce com o mar agitado e a arrebentação cresce perto da costa de Foosha; na vila, as ondas da praia aumentam conforme o visitante se aproxima da costa.
 Para trocar por gravações reais, substitua os dois `.wav` (mesmos nomes).
+
+## Passos
+
+`passos.gd` (filho do visitante, criado por `passeio.gd`) toca um passo a cada ~0,7 m (1,25 m correndo) e um som de aterrissagem depois de uma queda.
+O chão vem de um raio para baixo: no terreno de Foosha, `assets/foosha/solo.bin` (gerado por `gerar_foosha.py`) diz se é grama, terra da estrada ou areia; convés, cais, casas e bar soam como madeira.
+Sons sintetizados por `tools/audio/gerar_passos.py` (4 variações por chão, com altura sorteada para não repetir).

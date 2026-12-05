@@ -8,6 +8,7 @@ config/features=PackedStringArray("4.3", "GL Compatibility")
 [autoload]
 
 Relogio="*res://relogio.gd"
+SomDoMar="*res://som_do_mar.gd"
 
 [display]
 window/size/viewport_width=1280

@@ -186,3 +186,9 @@ O modelo original usava compressão meshopt, que o Godot não lê; foi descompri
 
 `gerar_foosha.py` tem `E = 1.5`: estradas, casas, moinhos, cercas, costa, morros, árvores e pastos ficam 1,5x mais espaçados (os objetos mantêm o tamanho). O cais anda `CAIS = 36` m para a nova costa; `ilha_foosha.gd` (raio da costa e ancoradouro) e o ponto de chegada do visitante foram ajustados.
 A grama virou MultiMesh (`grama.gd` + `assets/foosha/grama_tufos.bin`), o que tirou ~85 MB do `vila.glb`.
+
+## Som do mar
+
+`tools/audio/gerar_som_do_mar.py` sintetiza dois loops sem emenda em `assets/audio/` (`mar_aberto.wav`, `praia.wav`).
+O autoload `SomDoMar` (`som_do_mar.gd`) toca os dois: no navio o marulho cresce com o mar agitado e a arrebentação cresce perto da costa de Foosha; na vila, as ondas da praia aumentam conforme o visitante se aproxima da costa.
+Para trocar por gravações reais, substitua os dois `.wav` (mesmos nomes).
